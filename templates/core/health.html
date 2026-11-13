@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Health{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <h1>Health</h1>
+  <p class="sub">Status of the {{ APP_NAME }} service</p>
+</div>
+
+<section class="panel" aria-labelledby="status-heading">
+  <h2 id="status-heading" class="panel-heading">Status</h2>
+  <dl class="status-list">
+    <div class="status-row">
+      <dt>Application</dt>
+      <dd><span class="status status-ok"><span class="status-mark" aria-hidden="true">✓</span>App: OK</span></dd>
+    </div>
+    <div class="status-row">
+      <dt>Database</dt>
+      <dd>
+        {% if db_ok %}
+          <span class="status status-ok"><span class="status-mark" aria-hidden="true">✓</span>Database: OK</span>
+        {% else %}
+          <span class="status status-bad"><span class="status-mark" aria-hidden="true">×</span>Database: unavailable</span>
+        {% endif %}
+      </dd>
+    </div>
+    <div class="status-row">
+      <dt>Version</dt>
+      <dd class="mono">{{ APP_VERSION }}</dd>
+    </div>
+  </dl>
+</section>
+
+<section class="panel" aria-labelledby="type-heading">
+  <h2 id="type-heading" class="panel-heading">Type specimen</h2>
+  <p class="specimen specimen-ui">Inter · Rack elevation, panels, trunk positions and ports</p>
+  <p class="specimen mono">DC01-P03-IT07-FPP41-01</p>
+  <p class="specimen" lang="am">የዳታ ማዕከል ካታሎግ</p>
+</section>
+{% endblock %}

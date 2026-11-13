@@ -1,0 +1,14 @@
+# Development additions, loaded automatically by `docker compose` (not on the server).
+# Builds the dev image (pytest, ruff, git), mounts the source and reloads on change.
+
+services:
+  app:
+    # Separate tag, so building the prod image never replaces the dev one.
+    image: dccatalog-app:dev
+    build:
+      target: dev
+    environment:
+      DJANGO_DEBUG: "1"
+    volumes:
+      - .:/app
+      - static:/app/staticfiles

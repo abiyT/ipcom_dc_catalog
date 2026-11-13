@@ -1,0 +1,6 @@
+# Development and QA tools, on top of the runtime dependencies.
+-r requirements.txt
+pytest==9.1.1
+pytest-django==4.14.0
+ruff==0.16.9
+PyYAML==6.0.3

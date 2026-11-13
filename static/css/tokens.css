@@ -1,0 +1,103 @@
+/*
+  DC Catalog design tokens (design-system-decisions.md v0.1, 12 Nov 2026).
+  Night is the screen theme. Print is used for PDFs, label sheets and printing.
+  Values here must match the decisions file exactly (checked by S00-QA-05).
+*/
+
+:root,
+[data-theme="night"] {
+  /* Surfaces and text */
+  --bg: #0B0F1C;
+  --surface: #131A2E;
+  --raised: #1C2440;
+  --rule: #2C3658;
+  --ink: #E8ECF7;
+  --muted: #A1AAC4;
+
+  /* Brand, action and state */
+  --brand: #293896;
+  --action: #4A5BD0;
+  --action-hover: #5C6DE0;
+  --focus: #9AA6F5;
+  --danger: #F2615B;
+  --reserved: #B49CFF;
+
+  /* Media: orange is fiber, green is copper (never used for anything else) */
+  --fiber: #F79133;
+  --fiber-tint: #2B1D12;
+  --fiber-text: #FFB673;
+  --copper: #3CC47E;
+  --copper-tint: #0F2A1F;
+  --copper-text: #8EE8B4;
+  --spare: #6B7698;
+
+  /* Type */
+  --font-ui: "Inter", "Noto Sans Ethiopic", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "DejaVu Sans Mono", monospace;
+  --text-body: 14px;
+  --text-body-touch: 16px;
+  --control-height: 36px;
+  --control-height-touch: 48px;
+
+  color-scheme: dark;
+}
+
+[data-theme="print"] {
+  --p-paper: #FFFFFF;
+  --p-ink: #111827;
+  --p-brand: #293896;
+  --p-fiber: #C2410C;
+  --p-copper: #15803D;
+  --p-rule: #9CA3AF;
+
+  /* Map the semantic tokens onto paper so any page prints legibly. */
+  --bg: var(--p-paper);
+  --surface: var(--p-paper);
+  --raised: var(--p-paper);
+  --rule: var(--p-rule);
+  --ink: var(--p-ink);
+  --muted: var(--p-ink);
+  --brand: var(--p-brand);
+  --action: var(--p-brand);
+  --focus: var(--p-brand);
+  --fiber: var(--p-fiber);
+  --fiber-text: var(--p-fiber);
+  --fiber-tint: var(--p-paper);
+  --copper: var(--p-copper);
+  --copper-text: var(--p-copper);
+  --copper-tint: var(--p-paper);
+  --spare: var(--p-rule);
+
+  color-scheme: light;
+}
+
+@media print {
+  :root,
+  [data-theme] {
+    --p-paper: #FFFFFF;
+    --p-ink: #111827;
+    --p-brand: #293896;
+    --p-fiber: #C2410C;
+    --p-copper: #15803D;
+    --p-rule: #9CA3AF;
+
+    --bg: var(--p-paper);
+    --surface: var(--p-paper);
+    --raised: var(--p-paper);
+    --rule: var(--p-rule);
+    --ink: var(--p-ink);
+    --muted: var(--p-ink);
+    --brand: var(--p-brand);
+    --action: var(--p-brand);
+    --focus: var(--p-brand);
+    --fiber: var(--p-fiber);
+    --fiber-text: var(--p-fiber);
+    --fiber-tint: var(--p-paper);
+    --copper: var(--p-copper);
+    --copper-text: var(--p-copper);
+    --copper-tint: var(--p-paper);
+    --spare: var(--p-rule);
+
+    color-scheme: light;
+  }
+}

@@ -1,0 +1,15 @@
+# Use LF everywhere so files work inside the Linux containers, even when checked out on Windows.
+* text=auto eol=lf
+
+# Data files are kept byte-for-byte as delivered (traceability to the source Excel).
+*.csv -text
+
+# Binary files
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.xlsx binary

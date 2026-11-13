@@ -1,0 +1,4 @@
+# Runtime dependencies (pinned). Upgrade deliberately and record it in the slice plan.
+Django==5.2.19
+psycopg[binary]==3.3.9
+gunicorn==26.2.0
