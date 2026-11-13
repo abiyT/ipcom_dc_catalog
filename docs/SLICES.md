@@ -57,7 +57,7 @@ Rules:
 | --- | --- | --- | --- | --- |
 | S00 | Project foundation | Repo, Django + PostgreSQL in Docker, base layout and design tokens | — | shipped |
 | S01 | Accounts and roles | Sign-in, viewer/admin roles, lockout, password rules, user admin (WF-01, WF-15) | S00 | shipped |
-| S02 | Data model and labels | Site → port model, generated labels, database rules, change history | S00 | todo |
+| S02 | Data model and labels | Site → port model, generated labels, database rules, change history | S00 | shipped |
 | S03 | Site build and import | DC01 built from templates, bulk import with dry run, 377 links loaded (WF-14) | S01, S02 | todo |
 | S04 | Rack elevation | FR-02, FR-03, FR-07 (WF-04) | S03 | todo |
 | S05 | Site overview and pod view | FR-01 (WF-02, WF-03) | S04 | todo |

@@ -53,7 +53,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "simple_history",
     "apps.accounts",
+    "apps.catalog",
     "apps.core",
 ]
 
@@ -66,6 +68,7 @@ MIDDLEWARE = [
     "apps.accounts.middleware.SignInRequiredMiddleware",
     "apps.accounts.middleware.PasswordChangeRequiredMiddleware",
     "apps.accounts.middleware.ViewerWriteGuardMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
