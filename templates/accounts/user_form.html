@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Create user{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <a href="{% url 'accounts:users' %}">Users</a> / <b>Create user</b></p>
+<div class="page-title">
+  <h1>Create user</h1>
+  <p class="sub">A temporary password is generated and shown once. The user must change it at first sign-in.</p>
+</div>
+<section class="panel form-panel">
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    {% include "includes/field.html" with field=form.full_name %}
+    {% include "includes/field.html" with field=form.username %}
+    {% include "includes/field.html" with field=form.role %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Create</button>
+      <a class="btn" href="{% url 'accounts:users' %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}{{ info.title }}{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <a href="{% url 'accounts:users' %}">Users</a> / <b>{{ target.username }}</b></p>
+<div class="page-title">
+  <h1>{{ info.title }}</h1>
+  <p class="sub">{{ target.display_name }} · <span class="mono">{{ target.username }}</span> · {{ target.role_badge }} · {{ status_label }}</p>
+</div>
+<section class="panel form-panel">
+  <p>{{ info.text }}</p>
+  {% if error %}<p class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ error }}</p>{% endif %}
+  {% if warning %}<p class="form-warning" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ warning }}</p>{% endif %}
+  {% if not error %}
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    {% if form %}{% include "includes/field.html" with field=form.role %}{% endif %}
+    {% if warning %}<input type="hidden" name="confirm" value="yes">{% endif %}
+    <div class="form-actions">
+      <button type="submit" class="btn {% if action == 'disable' or action == 'reset-password' %}btn-danger{% else %}btn-primary{% endif %}">{% if warning %}Yes, {{ info.button|lower }}{% else %}{{ info.button }}{% endif %}</button>
+      <a class="btn" href="{% url 'accounts:users' %}">Cancel</a>
+    </div>
+  </form>
+  {% else %}
+  <div class="form-actions"><a class="btn" href="{% url 'accounts:users' %}">Back to users</a></div>
+  {% endif %}
+</section>
+{% endblock %}

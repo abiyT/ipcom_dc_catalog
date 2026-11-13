@@ -1,0 +1,2 @@
+{% comment %}Main navigation. Each slice adds its own item here when its screen ships.{% endcomment %}
+{% if user.is_administrator %}<a class="nav-link"{% if request.resolver_match.app_name == "accounts" and request.resolver_match.url_name|slice:":4" == "user" %} aria-current="page"{% endif %} href="{% url 'accounts:users' %}">Admin</a>{% endif %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="page-title">
+  <h1>DC01 Port Mapping Catalog</h1>
+  <p class="sub">Signed in as {{ user.display_name }} ({{ user.get_role_display|lower }}).</p>
+</div>
+<section class="panel">
+  <p>The rack, panel and link screens are added step by step. {% if user.is_administrator %}You can manage user accounts under <a href="{% url 'accounts:users' %}">Admin → Users</a>.{% else %}As a viewer you can read everything; administrators make changes.{% endif %}</p>
+</section>
+{% endblock %}

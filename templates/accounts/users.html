@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Users{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <b>Users</b></p>
+<div class="page-title page-title-row">
+  <div>
+    <h1>Users</h1>
+    <p class="sub">Local accounts · {{ admin_count }} active administrator{{ admin_count|pluralize }}{% if admin_count < 2 %} · <strong class="text-danger">keep at least 2</strong>{% endif %}</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'accounts:user_create' %}">Create user</a>
+</div>
+
+<form method="get" class="filters" aria-label="Filter users">
+  <label for="status-filter">Status</label>
+  <select id="status-filter" name="status">
+    <option value="">All</option>
+    {% for key, label in statuses.items %}<option value="{{ key }}"{% if key == status_filter %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn">Filter</button>
+</form>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Last sign-in</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}{% with u=row.user %}
+      <tr data-username="{{ u.username }}">
+        <td>{{ u.display_name }}</td>
+        <td class="mono">{{ u.username }}</td>
+        <td><span class="badge {% if u.role == 'administrator' %}badge-admin{% else %}badge-viewer{% endif %}">{{ u.role_badge }}</span></td>
+        <td><span class="account-status account-status-{{ row.status_key }}">{{ row.status }}</span></td>
+        <td class="mono">{% if u.last_login %}{{ u.last_login|date:"Y-m-d H:i" }}{% else %}—{% endif %}</td>
+        <td class="actions">
+          <details class="menu menu-right">
+            <summary class="btn btn-small" aria-label="Actions for {{ u.username }}">⋯</summary>
+            <div class="menu-panel">
+              <a class="menu-item" href="{% url 'accounts:user_reset_password' u.pk %}">Reset password</a>
+              <a class="menu-item" href="{% url 'accounts:user_role' u.pk %}">Change role</a>
+              {% if u.is_active %}<a class="menu-item" href="{% url 'accounts:user_disable' u.pk %}">Disable</a>{% else %}<a class="menu-item" href="{% url 'accounts:user_enable' u.pk %}">Enable</a>{% endif %}
+              {% if row.status_key == "locked" %}<a class="menu-item" href="{% url 'accounts:user_unlock' u.pk %}">Unlock</a>{% endif %}
+            </div>
+          </details>
+        </td>
+      </tr>
+      {% endwith %}{% empty %}
+      <tr><td colspan="6" class="muted">No users with this status.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

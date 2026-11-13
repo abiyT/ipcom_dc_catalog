@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in{% endblock %}
+{% block topbar %}{% endblock %}
+{% block page_class %} page-auth{% endblock %}
+
+{% block content %}
+<section class="auth-card touch" aria-labelledby="sign-in-heading">
+  <span class="logo-slot" title="Awash Bank">Awash Bank</span>
+  <p class="auth-app">DC01 Port Mapping Catalog</p>
+  <h1 id="sign-in-heading">Sign in</h1>
+  <p class="sub">Sign in with your DC Catalog account.</p>
+
+  {% if error %}<p class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ error }}</p>{% endif %}
+
+  <form method="post" action="{% url 'accounts:sign_in' %}" class="stack" novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="field">
+      <label for="id_username">Username</label>
+      {{ form.username }}
+    </div>
+    <div class="field">
+      <label for="id_password">Password</label>
+      {{ form.password }}
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+  </form>
+
+  <p class="auth-help">Forgot your password? Ask a DC Catalog administrator.</p>
+  {% if next %}<p class="auth-help">After sign-in you go straight to the page you opened.</p>{% endif %}
+</section>
+{% endblock %}

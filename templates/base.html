@@ -12,12 +12,16 @@
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <a class="skip-link" href="#main">Skip to content</a>
+  {% block topbar %}
   <header class="topbar">
     <span class="logo-slot" title="Awash Bank">Awash Bank</span>
     <span class="app-name">{{ APP_NAME }}</span>
-    <nav class="nav" aria-label="Main">{% block nav %}{% endblock %}</nav>
+    <nav class="nav" aria-label="Main">{% block nav %}{% include "includes/nav.html" %}{% endblock %}</nav>
+    {% if user.is_authenticated %}{% include "includes/account.html" %}{% endif %}
   </header>
-  <main id="main" class="page" tabindex="-1">
+  {% endblock %}
+  <main id="main" class="page{% block page_class %}{% endblock %}" tabindex="-1">
+    {% include "includes/messages.html" %}
     {% block content %}{% endblock %}
   </main>
 </body>

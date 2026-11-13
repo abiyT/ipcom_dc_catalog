@@ -1,0 +1,310 @@
+from urllib.parse import urlencode
+
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_not_required
+from django.shortcuts import get_object_or_404, redirect, render, resolve_url
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_http_methods, require_POST
+
+from . import services
+from .decorators import admin_required, password_change_exempt, viewer_may_write
+from .forms import ChangeOwnPasswordForm, CreateUserForm, FirstPasswordForm, RoleForm, SignInForm
+from .models import AccountEvent, User
+
+LOCKED_MESSAGE = (
+    f"Too many failed attempts. This account is locked for {services.LOCK_MINUTES} minutes. "
+    "Try again later or ask a DC Catalog administrator to unlock it."
+)
+
+
+def _safe_next(request, candidate: str) -> str:
+    if candidate and url_has_allowed_host_and_scheme(
+        candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return candidate
+    return ""
+
+
+def _failure_message(attempts_left: int) -> str:
+    word = "attempt" if attempts_left == 1 else "attempts"
+    return (
+        f"Wrong username or password. {attempts_left} {word} left before the account locks "
+        f"for {services.LOCK_MINUTES} minutes."
+    )
+
+
+# ---------------------------------------------------------------- sign-in and passwords
+
+
+@login_not_required
+@viewer_may_write
+@sensitive_post_parameters("password")
+@never_cache
+@require_http_methods(["GET", "POST"])
+def sign_in(request):
+    next_url = _safe_next(request, request.POST.get("next") or request.GET.get("next", ""))
+    if request.user.is_authenticated and request.method == "GET":
+        return redirect(next_url or resolve_url("core:home"))
+
+    form = SignInForm(request.POST or None)
+    error = ""
+    if request.method == "POST" and form.is_valid():
+        username = form.cleaned_data["username"]
+        if services.locked_until(username):
+            error = LOCKED_MESSAGE
+        else:
+            user = authenticate(request, username=username, password=form.cleaned_data["password"])
+            if user is None:
+                result = services.record_failure(username, request)
+                error = LOCKED_MESSAGE if result.locked else _failure_message(result.attempts_left)
+            else:
+                services.clear_failures(username)
+                login(request, user)
+                services.log_event(AccountEvent.Type.SIGN_IN, request=request, target=user)
+                if user.must_change_password:
+                    target = resolve_url("accounts:set_password")
+                    if next_url:
+                        target += "?" + urlencode({"next": next_url}, safe="/")
+                    return redirect(target)
+                return redirect(next_url or resolve_url("core:home"))
+    elif request.method == "POST":
+        error = "Enter your username and password."
+
+    return render(
+        request, "accounts/sign_in.html", {"form": form, "error": error, "next": next_url}
+    )
+
+
+@viewer_may_write
+@password_change_exempt
+@require_POST
+def sign_out(request):
+    if request.user.is_authenticated:
+        services.log_event(AccountEvent.Type.SIGN_OUT, request=request, target=request.user)
+    logout(request)
+    return redirect("accounts:sign_in")
+
+
+def _password_page(request, form_class, *, first: bool):
+    next_url = _safe_next(request, request.POST.get("next") or request.GET.get("next", ""))
+    form = form_class(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        if user.must_change_password:
+            user.must_change_password = False
+            user.save(update_fields=["must_change_password"])
+        update_session_auth_hash(request, user)
+        services.log_event(AccountEvent.Type.PASSWORD_CHANGED, request=request, target=user)
+        if not first:
+            messages.info(request, "Your password has been changed.")
+        return redirect(next_url or resolve_url("core:home"))
+    return render(
+        request,
+        "accounts/set_password.html",
+        {"form": form, "first": first, "next": next_url},
+    )
+
+
+@viewer_may_write
+@password_change_exempt
+@sensitive_post_parameters("new_password1", "new_password2")
+@never_cache
+@require_http_methods(["GET", "POST"])
+def set_password(request):
+    if not request.user.must_change_password:
+        return redirect("accounts:change_password")
+    return _password_page(request, FirstPasswordForm, first=True)
+
+
+@viewer_may_write
+@sensitive_post_parameters("old_password", "new_password1", "new_password2")
+@never_cache
+@require_http_methods(["GET", "POST"])
+def change_password(request):
+    return _password_page(request, ChangeOwnPasswordForm, first=False)
+
+
+# ---------------------------------------------------------------- user management
+
+
+@admin_required
+@require_http_methods(["GET"])
+def users(request):
+    status_filter = request.GET.get("status", "")
+    locked = services.locked_usernames()
+    rows = []
+    for user in User.objects.order_by("-is_active", "role", "full_name", "username"):
+        key = services.status_key(user, locked)
+        if status_filter and key != status_filter:
+            continue
+        rows.append({"user": user, "status_key": key, "status": services.STATUSES[key]})
+    return render(
+        request,
+        "accounts/users.html",
+        {
+            "rows": rows,
+            "statuses": services.STATUSES,
+            "status_filter": status_filter,
+            "admin_count": services.active_admin_count(),
+        },
+    )
+
+
+@admin_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+def user_create(request):
+    form = CreateUserForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user, password = services.create_user(
+            actor=request.user,
+            full_name=form.cleaned_data["full_name"],
+            username=form.cleaned_data["username"],
+            role=form.cleaned_data["role"],
+            request=request,
+        )
+        return render(
+            request,
+            "accounts/temporary_password.html",
+            {"target": user, "password": password, "created": True},
+        )
+    return render(request, "accounts/user_form.html", {"form": form})
+
+
+ACTIONS = {
+    "role": {
+        "title": "Change role",
+        "button": "Change role",
+        "text": "Administrators can change data; viewers can only read.",
+    },
+    "reset-password": {
+        "title": "Reset password",
+        "button": "Reset password",
+        "text": "A new temporary password is shown once. The user must replace it at their "
+        "next sign-in, and is signed out everywhere now.",
+    },
+    "disable": {
+        "title": "Disable account",
+        "button": "Disable",
+        "text": "The user is signed out and cannot sign in until the account is enabled again. "
+        "Nothing is deleted.",
+    },
+    "enable": {
+        "title": "Enable account",
+        "button": "Enable",
+        "text": "The user can sign in again with their current password.",
+    },
+    "unlock": {
+        "title": "Unlock account",
+        "button": "Unlock",
+        "text": "Clears the failed sign-in attempts so the user can sign in at once.",
+    },
+}
+
+
+def _action_page(request, target, action, *, form=None, warning="", error="", status=200):
+    return render(
+        request,
+        "accounts/user_action.html",
+        {
+            "target": target,
+            "action": action,
+            "info": ACTIONS[action],
+            "form": form,
+            "warning": warning,
+            "error": error,
+            "status_label": services.STATUSES[services.status_key(target)],
+        },
+        status=status,
+    )
+
+
+def _guarded_change(request, target, action, *, disabling=False, new_role=None, form=None):
+    """Apply the administrator-count rules; return a response if the change must stop here."""
+    allowed, needs_confirm, message = services.check_admin_change(
+        actor=request.user, target=target, disabling=disabling, new_role=new_role
+    )
+    if not allowed:
+        return _action_page(request, target, action, form=form, error=message, status=400)
+    if needs_confirm and request.POST.get("confirm") != "yes":
+        return _action_page(request, target, action, form=form, warning=message)
+    return None
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def user_role(request, pk):
+    target = get_object_or_404(User, pk=pk)
+    form = RoleForm(request.POST or None, initial={"role": target.role})
+    if request.method == "POST" and form.is_valid():
+        new_role = form.cleaned_data["role"]
+        stop = _guarded_change(request, target, "role", new_role=new_role, form=form)
+        if stop:
+            return stop
+        services.change_role(actor=request.user, target=target, role=new_role, request=request)
+        messages.info(request, f"{target.username} is now {target.get_role_display().lower()}.")
+        return redirect("accounts:users")
+    return _action_page(request, target, "role", form=form)
+
+
+@admin_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+def user_reset_password(request, pk):
+    target = get_object_or_404(User, pk=pk)
+    if request.method == "POST":
+        password = services.reset_password(actor=request.user, target=target, request=request)
+        return render(
+            request,
+            "accounts/temporary_password.html",
+            {"target": target, "password": password, "created": False},
+        )
+    return _action_page(request, target, "reset-password")
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def user_disable(request, pk):
+    target = get_object_or_404(User, pk=pk)
+    if request.method == "POST":
+        stop = _guarded_change(request, target, "disable", disabling=True)
+        if stop:
+            return stop
+        services.set_active(actor=request.user, target=target, active=False, request=request)
+        messages.info(request, f"{target.username} is disabled.")
+        return redirect("accounts:users")
+    allowed, needs_confirm, message = services.check_admin_change(
+        actor=request.user, target=target, disabling=True
+    )
+    return _action_page(
+        request,
+        target,
+        "disable",
+        warning=message if allowed and needs_confirm else "",
+        error="" if allowed else message,
+    )
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def user_enable(request, pk):
+    target = get_object_or_404(User, pk=pk)
+    if request.method == "POST":
+        services.set_active(actor=request.user, target=target, active=True, request=request)
+        messages.info(request, f"{target.username} is enabled.")
+        return redirect("accounts:users")
+    return _action_page(request, target, "enable")
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def user_unlock(request, pk):
+    target = get_object_or_404(User, pk=pk)
+    if request.method == "POST":
+        services.unlock(actor=request.user, target=target, request=request)
+        messages.info(request, f"{target.username} is unlocked.")
+        return redirect("accounts:users")
+    return _action_page(request, target, "unlock")

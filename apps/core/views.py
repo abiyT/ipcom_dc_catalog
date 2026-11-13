@@ -1,5 +1,6 @@
 import logging
 
+from django.contrib.auth.decorators import login_not_required
 from django.db import DatabaseError, connection
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
@@ -20,6 +21,7 @@ def database_ok() -> bool:
     return True
 
 
+@login_not_required
 @never_cache
 @require_safe
 def health(request):
@@ -31,3 +33,9 @@ def health(request):
         {"db_ok": db_ok},
         status=200 if db_ok else 503,
     )
+
+
+@require_safe
+def home(request):
+    """Landing page after sign-in, until the site overview arrives (S05)."""
+    return render(request, "core/home.html")
