@@ -59,7 +59,7 @@ Rules:
 | S01 | Accounts and roles | Sign-in, viewer/admin roles, lockout, password rules, user admin (WF-01, WF-15) | S00 | shipped |
 | S02 | Data model and labels | Site → port model, generated labels, database rules, change history | S00 | shipped |
 | S03 | Site build and import | DC01 built from templates, bulk import with dry run, 377 links loaded (WF-14) | S01, S02 | shipped |
-| S04 | Rack elevation | FR-02, FR-03, FR-07 (WF-04) | S03 | todo |
+| S04 | Rack elevation | FR-02, FR-03, FR-07 (WF-04) | S03 | shipped |
 | S05 | Site overview and pod view | FR-01 (WF-02, WF-03) | S04 | todo |
 | S06 | Panel view and port grid | FR-04 (WF-05) | S04 | todo |
 | S07 | Link detail and trace | FR-05, FR-06 (WF-06, WF-07) | S06 | todo |

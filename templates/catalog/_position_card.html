@@ -1,0 +1,24 @@
+{% comment %}One trunk-position card (WF-04 note 3). State is shown by text and line style, never by colour alone.{% endcomment %}
+<li id="{{ card.short_label }}" class="card card-{{ card.media }} card-{% if card.state == 'in_use' %}in-use{% else %}{{ card.state }}{% endif %}{% if card.highlighted %} card-highlighted{% endif %}" data-position="{{ card.short_label }}" data-far="{{ card.far_label }}" data-link="{% if card.link %}{{ card.link.link_id }}{% endif %}">
+  {% if card.link %}
+  <a class="card-main" href="{{ card.open_url }}" aria-label="{{ card.short_label }}, {{ card.media_tag }}, link {{ card.link.link_id }}{% if card.state == 'planned' %}, planned{% endif %}{% if card.highlighted %}, highlighted{% endif %}: show link">
+    <span class="card-num mono">{{ card.number }}</span>
+    <span class="card-media mono">{{ card.media_tag }}</span>
+    <span class="card-link mono">{{ card.link.link_id }}</span>
+  </a>
+  {% else %}
+  <div class="card-main">
+    <span class="card-num mono">{{ card.number }}</span>
+    <span class="card-media mono">{{ card.media_tag }}</span>
+  </div>
+  {% endif %}
+  {% if full %}<span class="card-own mono">{{ card.label }}</span>{% endif %}
+  {% if card.far %}
+  <a class="card-far mono" href="{{ card.far_url }}" aria-label="Far end {{ card.far_label }}: open that rack">{% if full %}{{ card.far_label }}{% else %}{{ card.far_short }}{% endif %}</a>
+  {% else %}
+  <span class="card-spare">Spare</span>
+  {% endif %}
+  {% if card.state == "planned" or card.highlighted %}
+  <span class="card-tags">{% if card.state == "planned" %}<span class="card-tag">Planned</span>{% endif %}{% if card.highlighted %}<span class="card-tag card-tag-highlight">Highlighted</span>{% endif %}</span>
+  {% endif %}
+</li>

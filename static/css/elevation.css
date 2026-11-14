@@ -1,0 +1,452 @@
+/*
+  Rack elevation and racks index (S04, WF-04).
+  State encoding (design-system-decisions.md), never colour alone:
+  fiber orange / copper green with the media written on the card, spare = dashed outline,
+  planned = media-coloured dashed outline + "Planned", highlighted = blue ring + "Highlighted".
+*/
+
+/* ------------------------------------------------------------------ racks index */
+.room-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.room-heading {
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.rack-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rack-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.rack-chip:hover {
+  border-color: var(--action);
+}
+
+/* ------------------------------------------------------------------ page layout */
+.rack-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+.side {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+
+@media (max-width: 1100px) {
+  .rack-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--focus);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.notice-missing::before {
+  content: "! ";
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ tools and legend */
+.elev-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.toggle {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.toggle-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.toggle-option + .toggle-option {
+  border-left: 1px solid var(--rule);
+}
+
+.toggle-option:hover {
+  color: var(--ink);
+}
+
+.toggle-option[aria-current="true"] {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--action);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.swatch-fiber {
+  background: var(--fiber-tint);
+  border: 2px solid var(--fiber);
+}
+
+.swatch-copper {
+  background: var(--copper-tint);
+  border: 2px solid var(--copper);
+}
+
+.swatch-spare {
+  border: 2px dashed var(--spare);
+}
+
+.swatch-planned {
+  border: 2px dashed var(--fiber);
+}
+
+.swatch-highlight {
+  border: 1px solid var(--rule);
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+/* ------------------------------------------------------------------ elevation */
+.elevation {
+  --u-height: 76px;
+
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.u-row {
+  display: grid;
+  grid-template-columns: 44px 104px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px;
+}
+
+.u-row + .u-row {
+  border-top: 1px solid var(--rule);
+}
+
+.u-panel {
+  min-height: var(--u-height);
+}
+
+/* Condensed: empty U are thin. Showing every U draws each one at full U height. */
+.u-empty {
+  min-height: 28px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.elevation-every-u .u-empty {
+  min-height: var(--u-height);
+}
+
+.u-run {
+  min-height: 34px;
+  background: repeating-linear-gradient(135deg, transparent 0 8px, var(--bg) 8px 9px);
+}
+
+.u-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.u-empty-text {
+  grid-column: 1 / -1;
+}
+
+.u-num {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.panel-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.panel-code {
+  font-weight: 600;
+}
+
+.panel-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ------------------------------------------------------------------ position cards */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 60px;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-left-width: 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  scroll-margin-top: 120px;
+}
+
+.card-fiber.card-in-use {
+  background: var(--fiber-tint);
+  border-color: var(--fiber);
+}
+
+.card-copper.card-in-use {
+  background: var(--copper-tint);
+  border-color: var(--copper);
+}
+
+.card-planned {
+  border-style: dashed;
+  border-width: 2px;
+}
+
+.card-fiber.card-planned {
+  border-color: var(--fiber);
+}
+
+.card-copper.card-planned {
+  border-color: var(--copper);
+}
+
+.card-spare {
+  color: var(--muted);
+}
+
+li.card-spare {
+  background: transparent;
+  border: 2px dashed var(--spare);
+}
+
+.card-highlighted {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.card-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.card-main:hover .card-link {
+  text-decoration: underline;
+}
+
+.card-num {
+  font-weight: 600;
+}
+
+.card-media {
+  font-size: 11px;
+}
+
+.card-fiber .card-media {
+  color: var(--fiber-text);
+}
+
+.card-copper .card-media {
+  color: var(--copper-text);
+}
+
+.card-link {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.card-own {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.card-far {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.card-far:hover {
+  color: var(--focus);
+}
+
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.card-tag {
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.card-tag-highlight {
+  border-color: var(--focus);
+}
+
+@media (max-width: 900px) {
+  .u-row {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .u-panel .cards {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ------------------------------------------------------------------ side panel */
+.side-section h2 {
+  margin-bottom: 10px;
+}
+
+.side-heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.side-heading-row h2 {
+  margin-bottom: 0;
+}
+
+.facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.fact dt {
+  color: var(--muted);
+}
+
+.fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.link-summary .field-help {
+  margin-top: 10px;
+}
+
+.connections th,
+.connections td {
+  padding: 6px 8px;
+}
+
+.connections tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.connections .num {
+  text-align: right;
+}
+
+.connections tfoot th,
+.connections tfoot td {
+  border-top: 1px solid var(--rule);
+  font-weight: 600;
+}

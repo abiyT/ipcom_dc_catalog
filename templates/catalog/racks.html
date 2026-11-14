@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Racks{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / <b>Racks</b></p>
+<div class="page-title">
+  <h1>Racks</h1>
+  <p class="sub">Every rack by room. Open a rack to see its front elevation.</p>
+</div>
+
+{% if rooms %}
+<div class="room-list">
+  {% for entry in rooms %}
+  <section class="panel room" aria-labelledby="room-{{ entry.room.pk }}">
+    <h2 id="room-{{ entry.room.pk }}" class="room-heading"><span class="mono">{{ entry.room.site.code }}-{{ entry.room.code }}</span> <span class="muted">· {{ entry.room.get_room_type_display }} · {{ entry.racks|length }} rack{{ entry.racks|length|pluralize }}</span></h2>
+    <ul class="rack-chips">
+      {% for rack in entry.racks %}
+      <li><a class="rack-chip mono" href="{% url 'catalog:rack' rack.pk %}" data-rack="{{ rack.label }}">{{ rack.code }}<span class="visually-hidden"> · {{ rack.label }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<section class="panel"><p>No racks yet. An administrator builds the site first (<span class="mono">build_site DC01</span>).</p></section>
+{% endif %}
+{% endblock %}

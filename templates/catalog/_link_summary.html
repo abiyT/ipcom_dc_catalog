@@ -1,0 +1,27 @@
+{% comment %}Small link summary for the side panel (S04 A2); the full link page is S07.{% endcomment %}
+<section class="panel side-section link-summary" aria-labelledby="link-summary-heading">
+  {% if summary.missing %}
+  <div class="side-heading-row">
+    <h2 id="link-summary-heading">Link</h2>
+    <a href="{{ urls.close_link }}">Close</a>
+  </div>
+  <p class="form-warning" role="status">Link not found on this rack: <span class="mono">{{ summary.missing }}</span></p>
+  {% else %}
+  {% with link=summary.link %}
+  <div class="side-heading-row">
+    <h2 id="link-summary-heading">Link <span class="mono">{{ link.link_id }}</span></h2>
+    <a href="{{ urls.close_link }}">Close</a>
+  </div>
+  <dl class="facts">
+    {% for end in summary.ends %}
+    <div class="fact"><dt>End {% cycle "A" "B" %}</dt><dd><a class="mono" href="{{ end.url }}">{{ end.label }}</a></dd></div>
+    {% endfor %}
+    <div class="fact"><dt>Media</dt><dd>{{ link.get_media_display }}</dd></div>
+    <div class="fact"><dt>Trunk</dt><dd class="mono">{{ link.trunk_type }}</dd></div>
+    <div class="fact"><dt>Status</dt><dd>{{ link.get_status_display }}</dd></div>
+    <div class="fact"><dt>Source</dt><dd>{% if link.source_cell %}<span class="mono">{{ link.source_cell }}</span>{% else %}—{% endif %}</dd></div>
+  </dl>
+  <p class="field-help">Trunk details, port mapping and history come with the link page.</p>
+  {% endwith %}
+  {% endif %}
+</section>

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ rack.label }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:racks' %}">{{ rack.room.site.code }}</a> / {{ rack.room.code }} / <b>{{ rack.code }}</b></p>
+<div class="page-title">
+  <h1 class="mono">{{ rack.label }}</h1>
+  <p class="sub">{{ elevation.role_name }} · {{ rack.height_u }}U{% if rack.template %} · template: {{ rack.template.name }}{% endif %} · front view</p>
+</div>
+
+{% if highlighted or missing %}
+<div class="notice" role="status">
+  {% if highlighted %}<span><b>{{ highlighted|length }} position{{ highlighted|length|pluralize }} highlighted</b> <span class="mono">({{ highlighted|join:", " }})</span></span>{% endif %}
+  {% for label in missing %}<span class="notice-missing"><span class="mono">{{ label }}</span> is not on this rack</span>{% endfor %}
+  <a href="{{ urls.clear }}">Clear</a>
+</div>
+{% endif %}
+
+<div class="rack-layout">
+  <section class="elevation-panel" aria-labelledby="elevation-heading">
+    <h2 id="elevation-heading" class="visually-hidden">Front elevation</h2>
+    <div class="elev-tools">
+      <div class="toggle" role="group" aria-label="Labels">
+        <a class="toggle-option" href="{{ urls.short }}"{% if not full %} aria-current="true"{% endif %}>Short labels</a>
+        <a class="toggle-option" href="{{ urls.full }}"{% if full %} aria-current="true"{% endif %}>Full labels</a>
+      </div>
+      <div class="toggle" role="group" aria-label="Empty U">
+        <a class="toggle-option" href="{{ urls.condense }}"{% if not every_u %} aria-current="true"{% endif %}>Condense empty U</a>
+        <a class="toggle-option" href="{{ urls.every_u }}"{% if every_u %} aria-current="true"{% endif %}>Show every U</a>
+      </div>
+      <ul class="legend" aria-label="Legend">
+        <li><span class="swatch swatch-fiber" aria-hidden="true"></span>Fiber (MPO-24)</li>
+        <li><span class="swatch swatch-copper" aria-hidden="true"></span>Copper (UTP-6)</li>
+        <li><span class="swatch swatch-spare" aria-hidden="true"></span>Spare</li>
+        <li><span class="swatch swatch-planned" aria-hidden="true"></span>Planned</li>
+        <li><span class="swatch swatch-highlight" aria-hidden="true"></span>Highlighted</li>
+      </ul>
+    </div>
+
+    <ol class="elevation{% if every_u %} elevation-every-u{% endif %}" aria-label="{{ rack.label }}, U{{ rack.height_u }} at the top">
+      {% for row in elevation.rows %}
+      {% if row.kind == "panel" %}
+      <li class="u-row u-panel" data-u="{{ row.u }}">
+        <span class="u-num mono">U{{ row.u }}</span>
+        <div class="panel-head">
+          <span class="panel-code mono">{{ row.code }}</span>
+          <span class="panel-meta">{{ row.panel.get_media_display }} · {{ row.used }}/{{ row.cards|length }}</span>
+        </div>
+        <ol class="cards" aria-label="{{ row.code }} positions">
+          {% for card in row.cards %}{% include "catalog/_position_card.html" %}{% endfor %}
+        </ol>
+      </li>
+      {% elif row.count > 1 %}
+      <li class="u-row u-empty u-run" data-u="{{ row.top }}-{{ row.bottom }}">
+        <span class="u-empty-text mono">U{{ row.top }}–U{{ row.bottom }} · {{ row.count }}U empty <span class="muted">(switches and servers are phase 2)</span></span>
+      </li>
+      {% else %}
+      <li class="u-row u-empty" data-u="{{ row.top }}">
+        <span class="u-empty-text mono">U{{ row.top }} · empty</span>
+      </li>
+      {% endif %}
+      {% endfor %}
+    </ol>
+    <p class="field-help">Select a card to show its link; select a far-end label to open that rack with the position highlighted.</p>
+  </section>
+
+  <aside class="side" aria-label="Rack details">
+    {% if summary %}{% include "catalog/_link_summary.html" %}{% endif %}
+
+    <section class="panel side-section" aria-labelledby="facts-heading">
+      <h2 id="facts-heading">Rack</h2>
+      <dl class="facts">
+        <div class="fact"><dt>Room</dt><dd><span class="mono">{{ rack.room.code }}</span> · {{ rack.room.get_room_type_display }}</dd></div>
+        <div class="fact"><dt>Role</dt><dd>{{ rack.get_role_display }}</dd></div>
+        <div class="fact"><dt>Height</dt><dd>{{ rack.height_u }}U</dd></div>
+        <div class="fact"><dt>Panels</dt><dd>{{ elevation.fiber_panels }} fiber · {{ elevation.copper_panels }} copper</dd></div>
+        <div class="fact"><dt>Positions</dt><dd>{{ elevation.positions_used }} of {{ elevation.positions_total }} used</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel side-section" aria-labelledby="connections-heading">
+      <div class="side-heading-row">
+        <h2 id="connections-heading">Connects to</h2>
+        <span class="muted">{{ elevation.connections|length }} rack{{ elevation.connections|length|pluralize }} · {{ elevation.trunk_total }} trunk{{ elevation.trunk_total|pluralize }}</span>
+      </div>
+      {% if elevation.connections %}
+      <table class="table connections">
+        <thead><tr><th scope="col">Far rack</th><th scope="col" class="num">Fiber</th><th scope="col" class="num">Copper</th></tr></thead>
+        <tbody>
+          {% for c in elevation.connections %}
+          <tr data-far-rack="{{ c.rack.label }}" data-fiber="{{ c.fiber }}" data-copper="{{ c.copper }}">
+            <th scope="row"><a class="mono" href="{% url 'catalog:rack' c.rack.pk %}">{% if full %}{{ c.rack.label }}{% else %}{{ c.short }}{% endif %}</a></th>
+            <td class="num">{{ c.fiber|default:"—" }}</td>
+            <td class="num">{{ c.copper|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><th scope="row">Total</th><td class="num" data-total="fiber">{{ elevation.fiber_total }}</td><td class="num" data-total="copper">{{ elevation.copper_total }}</td></tr></tfoot>
+      </table>
+      {% else %}
+      <p class="muted">No live links on this rack.</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}
