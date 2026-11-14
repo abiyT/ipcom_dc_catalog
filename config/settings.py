@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "simple_history",
     "apps.accounts",
     "apps.catalog",
+    "apps.imports",
     "apps.core",
 ]
 

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Bulk import{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <b>Import</b></p>
+<div class="page-title page-title-row">
+  <div>
+    <h1>Bulk import</h1>
+    <p class="sub">Upload a link list in the import format. Nothing is saved until the dry run is clean.</p>
+  </div>
+  <a class="btn" href="{% url 'imports:template' %}">Download CSV template</a>
+</div>
+{% include "imports/_steps.html" with step=1 %}
+
+<section class="panel form-panel">
+  {% if file_error %}<p class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ file_error }}</p>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="stack" novalidate>
+    {% csrf_token %}
+    {% include "includes/field.html" with field=form.file %}
+    <p class="field-help">CSV in UTF-8 with the columns of <span class="mono">corrected_links.csv</span>. Up to 10 MB. Uploading runs a dry run; nothing is saved.</p>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Upload and dry run</button></div>
+  </form>
+</section>
+
+{% if recent %}
+<section aria-labelledby="recent-heading">
+  <h2 id="recent-heading" class="panel-heading">Recent imports</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Import</th><th scope="col">File</th><th scope="col">Rows</th><th scope="col">Result</th><th scope="col">By</th><th scope="col">When</th></tr></thead>
+      <tbody>
+        {% for item in recent %}
+        <tr>
+          <td><a href="{% url 'imports:batch' item.pk %}">#{{ item.pk }}</a></td>
+          <td class="mono">{{ item.file_name }}</td>
+          <td>{{ item.row_count }}</td>
+          <td>{{ item.get_outcome_display }}{% if item.error_count %} · {{ item.error_count }} error{{ item.error_count|pluralize }}{% endif %}</td>
+          <td>{{ item.created_by.display_name|default:"—" }}</td>
+          <td class="mono">{{ item.created_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

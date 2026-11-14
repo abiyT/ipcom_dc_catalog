@@ -25,6 +25,7 @@ from .models import (
     Rack,
     RackTemplate,
     Room,
+    Site,
     TrunkPosition,
 )
 
@@ -105,6 +106,68 @@ def build_rack(
     for slot in template.slots.select_related("panel_template").order_by("-u_position"):
         build_panel(rack, slot.u_position, slot.panel_template, reason=reason, user=user)
     return rack
+
+
+DEFAULT_PODS = 4
+DEFAULT_IT_RACKS = 9
+DEFAULT_TELECOM_ROOMS = 2
+
+
+class SiteExists(Exception):
+    """build_site refuses a site that already exists."""
+
+
+@transaction.atomic
+def build_site(
+    code: str,
+    *,
+    name: str = "",
+    pods: int = DEFAULT_PODS,
+    it_racks: int = DEFAULT_IT_RACKS,
+    telecom_rooms: int = DEFAULT_TELECOM_ROOMS,
+    reason: str | None = None,
+    user=None,
+) -> dict:
+    """Build a site from the standard templates (DC01: 4 pods, 2 telecom rooms, 46 racks).
+
+    Each pod gets NT01, NT02 (Standard network rack) and IT01..ITnn (Standard IT rack);
+    each telecom room gets CR01 (Telecom cross-connect). Returns the counts it built.
+    """
+    reason = _require_reason(reason)
+    user = user or current_user()
+    if Site.objects.filter(code=code).exists():
+        raise SiteExists(f"{code} already exists. Nothing was changed.")
+    network = RackTemplate.objects.get(code="NETWORK")
+    it = RackTemplate.objects.get(code="IT")
+    telecom = RackTemplate.objects.get(code="TELECOM")
+    with change_reason(reason, user=user):
+        site = Site.objects.create(code=code, name=name or code)
+        for p in range(1, pods + 1):
+            room = Room.objects.create(site=site, code=f"P{p:02d}", room_type="pod")
+            for n in (1, 2):
+                build_rack(room, f"NT{n:02d}", network, reason=reason, user=user)
+            for n in range(1, it_racks + 1):
+                build_rack(room, f"IT{n:02d}", it, reason=reason, user=user)
+        for t in range(1, telecom_rooms + 1):
+            room = Room.objects.create(site=site, code=f"TR{t:02d}", room_type="telecom")
+            build_rack(room, "CR01", telecom, reason=reason, user=user)
+    return site_counts(site)
+
+
+def site_counts(site: Site) -> dict:
+    racks = Rack.objects.filter(room__site=site)
+    panels = Panel.objects.filter(rack__room__site=site)
+    positions = TrunkPosition.objects.filter(panel__rack__room__site=site)
+    ports = Port.objects.filter(position__panel__rack__room__site=site)
+    return {
+        "racks": racks.count(),
+        "fiber_panels": panels.filter(media="fiber").count(),
+        "copper_panels": panels.filter(media="copper").count(),
+        "fiber_positions": positions.filter(panel__media="fiber").count(),
+        "copper_positions": positions.filter(panel__media="copper").count(),
+        "fiber_ports": ports.filter(position__panel__media="fiber").count(),
+        "copper_ports": ports.filter(position__panel__media="copper").count(),
+    }
 
 
 def move_panel(panel: Panel, u_position: int) -> Panel:

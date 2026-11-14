@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Import #{{ batch.pk }}{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <a href="{% url 'imports:upload' %}">Import</a> / <b>#{{ batch.pk }}</b></p>
+<div class="page-title page-title-row">
+  <div>
+    <h1>Bulk import</h1>
+    <p class="sub">Upload a link list in the import format. Nothing is saved until the dry run is clean.</p>
+  </div>
+  <a class="btn" href="{% url 'imports:template' %}">Download CSV template</a>
+</div>
+{% if batch.outcome == "committed" %}{% include "imports/_steps.html" with step=3 %}{% else %}{% include "imports/_steps.html" with step=2 %}{% endif %}
+
+<section class="panel" aria-labelledby="file-heading">
+  <h2 id="file-heading" class="panel-heading"><span class="step-number" aria-hidden="true">1</span> <span class="mono">{{ batch.file_name }}</span></h2>
+  <p class="sub">{{ batch.row_count }} rows · uploaded {{ batch.created_at|date:"Y-m-d H:i" }} by {{ batch.created_by.display_name|default:"—" }} · <a href="{% url 'imports:upload' %}">Replace file</a></p>
+</section>
+
+<section class="panel" aria-labelledby="result-heading">
+  <h2 id="result-heading" class="panel-heading"><span class="step-number" aria-hidden="true">2</span> Dry run result</h2>
+  <p class="import-summary"><strong>{{ batch.row_count }} rows · {{ batch.valid_count }} valid · {{ batch.error_count }} error{{ batch.error_count|pluralize }}</strong></p>
+  {% if batch.errors %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Row</th><th scope="col">Label</th><th scope="col">Problem</th></tr></thead>
+      <tbody>
+        {% for error in batch.errors %}
+        <tr class="import-error">
+          <td class="mono">{{ error.row }}</td>
+          <td class="mono">{{ error.label }}</td>
+          <td><span class="form-error-mark" aria-hidden="true">!</span> {{ error.problem }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+<section class="panel form-panel" aria-labelledby="commit-heading">
+  <h2 id="commit-heading" class="panel-heading"><span class="step-number" aria-hidden="true">3</span> Commit</h2>
+  {% if commit_error %}<p class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ commit_error }}</p>{% endif %}
+  {% if batch.outcome == "committed" %}
+    <p class="message"><span class="message-mark" aria-hidden="true">i</span><span><strong>{{ batch.created_count }} created · {{ batch.unchanged_count }} unchanged.</strong> Committed {{ batch.committed_at|date:"Y-m-d H:i" }} · reason: {{ batch.reason }}</span></p>
+  {% else %}
+  <form method="post" action="{% url 'imports:commit' batch.pk %}" class="stack" novalidate>
+    {% csrf_token %}
+    {% include "includes/field.html" with field=form.reason %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"{% if not batch.can_commit %} disabled aria-disabled="true"{% endif %}>Commit {{ batch.row_count }} rows</button>
+    </div>
+    {% if not batch.can_commit %}<p class="form-warning"><span class="form-error-mark" aria-hidden="true">!</span>Fix the errors and upload again. Commit is all-or-none.</p>{% else %}<p class="field-help">Saves all {{ batch.row_count }} rows or none: every row is checked again when you commit.</p>{% endif %}
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

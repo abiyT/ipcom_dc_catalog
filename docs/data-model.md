@@ -22,7 +22,7 @@ RackTemplate ─< RackTemplateSlot >─ PanelTemplate
 | `TrunkPosition` | One MPO adapter or copper trunk slot | `number` 1–4, left to right from the front; exactly one `Endpoint` |
 | `Port` | One usable port of a position | `number` 1–12 (fiber) or 1–6 (copper); `condition` ok, faulty or reserved; `note` |
 | `Endpoint` | One end of a link | `kind` trunk_position today; device_port in phase 2, so links never need migrating (PRD rule 6) |
-| `Link` | The trunk cable between two endpoints | `number` = permanent ID shown as L0001; `end_a`, `end_b`; `media`; `trunk_type` MPO-24 or UTP-6; `cable_id`; `length_m`; `polarity`; `install_date`; `status` planned, active or decommissioned; `note` |
+| `Link` | The trunk cable between two endpoints | `number` = permanent ID shown as L0001; `end_a`, `end_b`; `media`; `trunk_type` MPO-24 or UTP-6; `cable_id`; `length_m`; `polarity`; `install_date`; `status` planned, active or decommissioned; `note`; `source_cell` and `source_text` (the Excel cell or "TR diagram" and the original text it came from, S03) |
 | `PortOverride` | Port n at end A connected to port m at end B | one-to-one per link and side; `reason` required |
 | `PanelTemplate` | Fiber 1U (4 × MPO-24, 48 ports), Copper 1U (4 × UTP-6, 24 ports) | |
 | `RackTemplate` | Standard network rack, Standard IT rack, Telecom cross-connect | `role`, `height_u` |
