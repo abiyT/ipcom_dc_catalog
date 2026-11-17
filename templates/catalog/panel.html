@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ page.label }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/panel.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:racks' %}">{{ rack.room.site.code }}</a> / {{ rack.room.code }} / <a href="{{ rack_url }}">{{ rack.code }}</a> / <b>{{ page.code }}</b></p>
+<div class="page-title page-title-row">
+  <div>
+    <h1 class="mono">{{ page.label }}</h1>
+    <p class="sub">U{{ panel.u_position }} · {{ panel.get_media_display }} · {{ panel.position_count }} × {{ page.trunk_tag }} · {{ page.port_total }} {{ page.connector }} ports{% if panel.template %} · template: {{ panel.template.name }}{% endif %} · rack QR: <span class="mono">{{ rack.label }}</span></p>
+  </div>
+  <a class="btn" href="{{ elevation_url }}">View in elevation</a>
+</div>
+
+{% if wanted and not selected %}
+<div class="notice" role="status"><span class="notice-missing"><span class="mono">{{ wanted }}</span> is not on this panel</span> <a href="{{ clear_url }}">Clear</a></div>
+{% endif %}
+
+{% if selected %}{% include "catalog/_port_detail.html" %}{% endif %}
+
+<section aria-labelledby="positions-heading">
+  <div class="positions-head">
+    <h2 id="positions-heading">Trunk positions · {{ page.used }} of {{ page.blocks|length }} in use</h2>
+    <ul class="legend" aria-label="Port legend">
+      <li><span class="port-swatch port-in-use port-{{ panel.media }}" aria-hidden="true"></span>In use</li>
+      <li><span class="port-swatch port-free" aria-hidden="true"></span>Free</li>
+      <li><span class="port-swatch port-faulty" aria-hidden="true">×</span>Faulty ×</li>
+      <li><span class="port-swatch port-reserved" aria-hidden="true"></span>Reserved</li>
+    </ul>
+  </div>
+  <div class="blocks">
+    {% for block in page.blocks %}{% include "catalog/_position_block.html" %}{% endfor %}
+  </div>
+  <p class="field-help">Select a port to see its note and far-end port. A far-end label opens that rack with the position highlighted.</p>
+</section>
+{% endblock %}

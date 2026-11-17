@@ -1,0 +1,208 @@
+/*
+  Panel view and port grid (S06, WF-05). Uses elevation.css for notices, legend and facts.
+  Port states by shape as well as colour (design-system-decisions.md):
+  in use = solid fill, free = hollow outline, faulty = red with ×, reserved = purple hatch,
+  selected = blue ring. Each port's status is also in its accessible name.
+*/
+
+.positions-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------------ position blocks */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--surface);
+  scroll-margin-top: 120px;
+}
+
+.block-fiber.block-in-use {
+  border-left-color: var(--fiber);
+}
+
+.block-copper.block-in-use {
+  border-left-color: var(--copper);
+}
+
+.block-planned {
+  border-style: dashed;
+  border-width: 2px;
+}
+
+.block-fiber.block-planned {
+  border-color: var(--fiber);
+}
+
+.block-copper.block-planned {
+  border-color: var(--copper);
+}
+
+.block-spare {
+  border: 2px dashed var(--spare);
+}
+
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.block-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.block-media {
+  font-size: 12px;
+}
+
+.block-fiber .block-media {
+  color: var(--fiber-text);
+}
+
+.block-copper .block-media {
+  color: var(--copper-text);
+}
+
+.block-state {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.block-planned .block-state,
+.block-spare .block-state {
+  border-style: dashed;
+}
+
+.block-facts .fact {
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+
+.block-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------ port grid */
+.ports {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.port {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  border: 2px solid var(--rule);
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  text-decoration: none;
+  scroll-margin-top: 120px;
+}
+
+.port:hover {
+  border-color: var(--action-hover);
+}
+
+/* In use: solid fill in the media colour. */
+.port-in-use.port-fiber {
+  background: var(--fiber-tint);
+  border-color: var(--fiber);
+}
+
+.port-in-use.port-copper {
+  background: var(--copper-tint);
+  border-color: var(--copper);
+}
+
+/* Free: hollow outline. */
+.port-free {
+  background: transparent;
+  border-color: var(--spare);
+  color: var(--muted);
+}
+
+/* Faulty: red with ×. */
+.port-faulty {
+  background: transparent;
+  border-color: var(--danger);
+}
+
+.port-mark,
+.port-swatch.port-faulty {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.port-mark {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+/* Reserved: purple hatch. */
+.port-reserved {
+  border-color: var(--reserved);
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--reserved) 45%, transparent) 5px 7px
+  );
+}
+
+.port-selected {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.port-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 14px;
+  border: 2px solid var(--rule);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------------ selected port */
+.port-detail .fact {
+  grid-template-columns: 100px minmax(0, 1fr);
+}

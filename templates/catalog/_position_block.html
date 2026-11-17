@@ -1,0 +1,19 @@
+{% comment %}One trunk position on the panel page (WF-05 note 2). State is text and line style, never colour alone.{% endcomment %}
+<section id="{{ block.short_label }}" class="block block-{{ block.media }} block-{% if block.state == 'in_use' %}in-use{% else %}{{ block.state }}{% endif %}" data-position="{{ block.short_label }}" data-far="{{ block.far_label }}" data-link="{% if block.link %}{{ block.link.link_id }}{% endif %}" aria-labelledby="{{ block.short_label }}-heading">
+  <div class="block-head">
+    <h3 id="{{ block.short_label }}-heading" class="mono">{{ block.short_label }}</h3>
+    <span class="block-media mono">{{ block.media_tag }}</span>
+    <span class="block-state">{% if block.state == "spare" %}Spare{% elif block.state == "planned" %}Planned{% else %}Active{% endif %}</span>
+  </div>
+  {% if block.link %}
+  <dl class="facts block-facts">
+    <div class="fact"><dt>Link</dt><dd class="mono">{{ block.link.link_id }}</dd></div>
+    <div class="fact"><dt>Far end</dt><dd>{% if block.far %}<a class="mono" href="{{ block.far_url }}" aria-label="Far end {{ block.far_label }}: open that rack">{{ block.far_short }}</a>{% else %}—{% endif %}</dd></div>
+    <div class="fact"><dt>Cable</dt><dd><span class="mono">{{ block.link.cable_id|default:"—" }}</span> · length {% if block.link.length_m is not None %}{{ block.link.length_m }} m{% else %}—{% endif %} · polarity {{ block.link.polarity|default:"—" }}</dd></div>
+  </dl>
+  {% else %}
+  <p class="block-spare-text muted">No link on this position.</p>
+  {% endif %}
+  {% include "catalog/_port_grid.html" %}
+  {% if block.link %}<div class="block-actions"><a class="btn btn-small" href="{{ block.open_url }}">Open link</a></div>{% endif %}
+</section>

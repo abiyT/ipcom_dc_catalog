@@ -1,0 +1,6 @@
+{% comment %}Port grid (WF-05 note 3): each status has a shape as well as a colour, and its name in text.{% endcomment %}
+<ol class="ports ports-{{ block.ports|length }}" aria-label="{{ block.short_label }} ports">
+  {% for cell in block.ports %}
+  <li><a id="{{ cell.short_label }}" class="port port-{{ cell.css }} port-{{ block.media }}{% if cell.selected %} port-selected{% endif %}" href="{{ cell.url }}" data-port="{{ cell.short_label }}" data-status="{{ cell.status }}" data-far-port="{{ cell.far_label }}" aria-label="{{ cell.number }}, {{ cell.status_text|lower }}"{% if cell.selected %} aria-current="true"{% endif %}><span class="port-num mono">{{ cell.number }}</span>{% if cell.status == "faulty" %}<span class="port-mark" aria-hidden="true">×</span>{% endif %}</a></li>
+  {% endfor %}
+</ol>

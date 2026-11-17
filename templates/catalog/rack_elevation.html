@@ -46,7 +46,7 @@
       <li class="u-row u-panel" data-u="{{ row.u }}">
         <span class="u-num mono">U{{ row.u }}</span>
         <div class="panel-head">
-          <span class="panel-code mono">{{ row.code }}</span>
+          <a class="panel-code mono" href="{% url 'catalog:panel' row.panel.pk %}">{{ row.code }}</a>
           <span class="panel-meta">{{ row.panel.get_media_display }} · {{ row.used }}/{{ row.cards|length }}</span>
         </div>
         <ol class="cards" aria-label="{{ row.code }} positions">
@@ -64,7 +64,7 @@
       {% endif %}
       {% endfor %}
     </ol>
-    <p class="field-help">Select a card to show its link; select a far-end label to open that rack with the position highlighted.</p>
+    <p class="field-help">Panel codes open the panel view. Select a card to show its link; select a far-end label to open that rack with the position highlighted.</p>
   </section>
 
   <aside class="side" aria-label="Rack details">

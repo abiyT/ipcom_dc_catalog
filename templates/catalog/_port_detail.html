@@ -1,0 +1,14 @@
+{% comment %}The selected port (WF-05 note 3): its note and far-end port.{% endcomment %}
+<section class="panel port-detail" aria-labelledby="port-detail-heading">
+  <div class="side-heading-row">
+    <h2 id="port-detail-heading">Port <span class="mono">{{ selected.short_label }}</span></h2>
+    <a href="{{ clear_url }}">Close</a>
+  </div>
+  <dl class="facts">
+    <div class="fact"><dt>Label</dt><dd class="mono">{{ selected_block.label }}-{{ selected.number }}</dd></div>
+    <div class="fact"><dt>Status</dt><dd>{{ selected.status_text }}{% if selected.status == "faulty" %} ×{% endif %}</dd></div>
+    <div class="fact"><dt>Note</dt><dd>{{ selected.port.note|default:"—" }}</dd></div>
+    <div class="fact"><dt>Far-end port</dt><dd>{% if selected.far_label %}<a class="mono" href="{{ selected.far_url }}">{{ selected.far_label }}</a>{% elif not selected_block.link %}No far end: spare position{% else %}No far end: its partner port is used by a port override{% endif %}</dd></div>
+    {% if selected_block.link %}<div class="fact"><dt>Link</dt><dd class="mono">{{ selected_block.link.link_id }}</dd></div>{% endif %}
+  </dl>
+</section>

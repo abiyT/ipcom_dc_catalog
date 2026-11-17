@@ -10,7 +10,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from .elevation import rack_elevation, racks_by_room
-from .models import Rack
+from .models import Panel, Rack
+from .panel_view import panel_page
 
 MAX_HIGHLIGHTS = 50
 
@@ -113,5 +114,59 @@ def rack(request, pk):
                 "clear": base,
                 "close_link": url(first, link=""),
             },
+        },
+    )
+
+
+@never_cache
+@require_safe
+def panel(request, pk):
+    panel = get_object_or_404(Panel.objects.select_related("rack__room__site", "template"), pk=pk)
+    page = panel_page(panel)
+    rack_url = reverse("catalog:rack", args=[panel.rack_id])
+    panel_url = reverse("catalog:panel", args=[panel.pk])
+    wanted = request.GET.get("port", "").strip().upper()
+
+    def jump(rack_pk: int, short_label: str) -> str:
+        target = reverse("catalog:rack", args=[rack_pk])
+        return f"{target}?{urlencode({'highlight': short_label})}#{short_label}"
+
+    for block in page.blocks:
+        if block.link is not None:
+            block.open_url = (
+                f"{rack_url}?{urlencode({'link': block.link.link_id})}#{block.short_label}"
+            )
+        if block.far is not None:
+            block.far_url = jump(block.far.panel.rack_id, block.far.short_label)
+        for cell in block.ports:
+            cell.url = f"{panel_url}?{urlencode({'port': cell.short_label})}#{cell.short_label}"
+            cell.selected = cell.short_label == wanted
+            if cell.far_position is not None:
+                far_panel = reverse("catalog:panel", args=[cell.far_position.panel_id])
+                cell.far_url = (
+                    f"{far_panel}?{urlencode({'port': cell.far_short_label})}"
+                    f"#{cell.far_short_label}"
+                )
+
+    selected = page.cell(wanted) if wanted else None
+    shorts = [block.short_label for block in page.blocks]
+    elevation_url = f"{rack_url}?{urlencode({'highlight': ','.join(shorts)}, safe=',')}"
+    if shorts:
+        elevation_url += f"#{shorts[0]}"
+    return render(
+        request,
+        "catalog/panel.html",
+        {
+            "panel": panel,
+            "page": page,
+            "rack": panel.rack,
+            "rack_url": rack_url,
+            "elevation_url": elevation_url,
+            "wanted": wanted,
+            "selected": selected,
+            "selected_block": next(
+                (b for b in page.blocks if selected is not None and selected in b.ports), None
+            ),
+            "clear_url": panel_url,
         },
     )

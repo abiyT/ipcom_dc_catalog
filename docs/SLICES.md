@@ -61,7 +61,7 @@ Rules:
 | S03 | Site build and import | DC01 built from templates, bulk import with dry run, 377 links loaded (WF-14) | S01, S02 | shipped |
 | S04 | Rack elevation | FR-02, FR-03, FR-07 (WF-04) | S03 | shipped |
 | S05 | Site overview and pod view | FR-01 (WF-02, WF-03) | S04 | todo |
-| S06 | Panel view and port grid | FR-04 (WF-05) | S04 | todo |
+| S06 | Panel view and port grid | FR-04 (WF-05) | S04 | shipped |
 | S07 | Link detail and trace | FR-05, FR-06 (WF-06, WF-07) | S06 | todo |
 | S08 | Search | FR-08 (WF-08) | S04 | todo |
 | S09 | Utilisation report | FR-09 (WF-09) | S06 | todo |
