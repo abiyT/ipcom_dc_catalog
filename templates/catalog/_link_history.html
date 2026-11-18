@@ -1,0 +1,22 @@
+{% comment %}This link's history (WF-06 note 6): every change with its reason, user and before → after.{% endcomment %}
+<section class="panel side-section history" aria-labelledby="history-heading">
+  <h2 id="history-heading">History</h2>
+  {% if page.history %}
+  <ol class="history-list">
+    {% for entry in page.history %}
+    <li class="history-entry history-{{ entry.kind }}">
+      <p class="history-title"><b>{{ entry.title }}</b> <time class="muted" datetime="{{ entry.date|date:'c' }}">{{ entry.date|date:"j M Y H:i" }}</time></p>
+      {% if entry.changes %}
+      <ul class="history-changes">
+        {% for change in entry.changes %}<li>{{ change.field }}: {{ change.before }} → {{ change.after }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      <p class="history-meta muted">{{ entry.user }} · reason: {{ entry.reason|default:"—" }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="muted">No changes recorded.</p>
+  {% endif %}
+  <p class="field-help">The full change log with filters comes with the history page.</p>
+</section>

@@ -21,7 +21,6 @@ from django.test.utils import CaptureQueriesContext
 from apps.catalog import services as catalog
 from apps.catalog.history import change_reason
 from apps.catalog.models import Link, Rack
-from apps.imports import services as imports
 
 pytestmark = pytest.mark.django_db
 
@@ -152,17 +151,6 @@ def far_link(card: dict) -> dict:
 
 def main_link(card: dict) -> dict | None:
     return next((a for a in card["anchors"] if "card-main" in a["classes"]), None)
-
-
-@pytest.fixture
-def loaded(db, admin_user):
-    catalog.build_site("DC01", reason="Initial DC01 build", user=admin_user)
-    batch = imports.create_batch(
-        file_name="corrected_links.csv", data=corrected_text().encode(), user=admin_user
-    )
-    batch = imports.run(batch, commit=True, reason="Go-live import", user=admin_user)
-    assert batch.outcome == "committed", batch.errors[:5]
-    return batch
 
 
 # ---------------------------------------------------------------- QA points

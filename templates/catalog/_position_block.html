@@ -15,5 +15,5 @@
   <p class="block-spare-text muted">No link on this position.</p>
   {% endif %}
   {% include "catalog/_port_grid.html" %}
-  {% if block.link %}<div class="block-actions"><a class="btn btn-small" href="{{ block.open_url }}">Open link</a></div>{% endif %}
+  {% if block.link %}<div class="block-actions"><a class="btn btn-small" href="{{ block.open_url }}">Open link</a> <a class="btn btn-small" href="{{ block.trace_url }}">Trace</a></div>{% endif %}
 </section>

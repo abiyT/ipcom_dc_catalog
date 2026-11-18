@@ -1,17 +1,21 @@
-"""Read-only catalog pages: racks index and rack elevation (S04)."""
+"""Read-only catalog pages: racks, rack elevation (S04), panel (S06), link and trace (S07)."""
 
 from __future__ import annotations
 
+import re
 from urllib.parse import urlencode
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from .elevation import rack_elevation, racks_by_room
-from .models import Panel, Rack
+from .link_view import link_page
+from .models import Link, Panel, Rack
 from .panel_view import panel_page
+from .trace import TraceError, trace
 
 MAX_HIGHLIGHTS = 50
 
@@ -91,7 +95,11 @@ def rack(request, pk):
             # Show end A first, as the link list does.
             if own_cards and own_cards[0].position.endpoint_id != link.end_a_id:
                 ends.reverse()
-            summary = {"link": link, "ends": ends}
+            summary = {
+                "link": link,
+                "ends": ends,
+                "page_url": reverse("catalog:link", args=[link.link_id]),
+            }
 
     first = highlighted[0] if highlighted else ""
     return render(
@@ -133,9 +141,8 @@ def panel(request, pk):
 
     for block in page.blocks:
         if block.link is not None:
-            block.open_url = (
-                f"{rack_url}?{urlencode({'link': block.link.link_id})}#{block.short_label}"
-            )
+            block.open_url = reverse("catalog:link", args=[block.link.link_id])
+            block.trace_url = trace_url(block.label)
         if block.far is not None:
             block.far_url = jump(block.far.panel.rack_id, block.far.short_label)
         for cell in block.ports:
@@ -149,6 +156,12 @@ def panel(request, pk):
                 )
 
     selected = page.cell(wanted) if wanted else None
+    selected_block = next(
+        (b for b in page.blocks if selected is not None and selected in b.ports), None
+    )
+    selected_trace = ""
+    if selected is not None and selected_block is not None and selected_block.link is not None:
+        selected_trace = trace_url(f"{selected_block.label}-{selected.number}")
     shorts = [block.short_label for block in page.blocks]
     elevation_url = f"{rack_url}?{urlencode({'highlight': ','.join(shorts)}, safe=',')}"
     if shorts:
@@ -164,9 +177,65 @@ def panel(request, pk):
             "elevation_url": elevation_url,
             "wanted": wanted,
             "selected": selected,
-            "selected_block": next(
-                (b for b in page.blocks if selected is not None and selected in b.ports), None
-            ),
+            "selected_block": selected_block,
             "clear_url": panel_url,
+            "selected_trace_url": selected_trace,
         },
+    )
+
+
+LINK_ID = re.compile(r"^L(\d+)$", re.IGNORECASE)
+
+
+def _rack_jump(rack_pk: int, short_label: str) -> str:
+    target = reverse("catalog:rack", args=[rack_pk])
+    return f"{target}?{urlencode({'highlight': short_label})}#{short_label}"
+
+
+def trace_url(label: str) -> str:
+    return f"{reverse('catalog:trace')}?{urlencode({'from': label})}"
+
+
+@never_cache
+@require_safe
+def link(request, link_id):
+    match = LINK_ID.match(link_id)
+    if not match:
+        raise Http404("Not a link ID")
+    link = get_object_or_404(Link, number=int(match[1]))
+    page = link_page(link)
+    ends = [
+        {
+            "end": end,
+            "elevation_url": _rack_jump(end.rack.pk, end.short_label),
+            "panel_url": reverse("catalog:panel", args=[end.position.panel_id]),
+        }
+        for end in page.ends
+    ]
+    return render(
+        request,
+        "catalog/link.html",
+        {
+            "link": link,
+            "page": page,
+            "ends": ends,
+            "trace_url": trace_url(page.end_a.label) if page.end_a else "",
+        },
+    )
+
+
+@never_cache
+@require_safe
+def trace_page(request):
+    wanted = request.GET.get("from", "").strip()
+    result, error = None, ""
+    if wanted:
+        try:
+            result = trace(wanted)
+        except TraceError as problem:
+            error = str(problem)
+    return render(
+        request,
+        "catalog/trace.html",
+        {"wanted": wanted.upper(), "result": result, "error": error},
     )

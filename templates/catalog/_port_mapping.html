@@ -1,0 +1,20 @@
+{% comment %}Port mapping (WF-06 note 4): n → n unless overridden; states as text and shape, never colour alone.{% endcomment %}
+<section class="panel mapping" aria-labelledby="mapping-heading">
+  <h2 id="mapping-heading">Port mapping</h2>
+  <table class="table mapping-table">
+    <thead><tr><th scope="col">End A</th><th scope="col" aria-label="maps to"></th><th scope="col">End B</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {% for row in page.rows %}
+      <tr class="map-{{ row.status|cut:'_' }}{% if row.override %} map-overridden{% endif %}" data-a-port="{{ row.a_label }}" data-b-port="{{ row.b_label }}" data-status="{{ row.status }}">
+        <th scope="row" class="mono">{{ row.a_label }}</th>
+        <td aria-hidden="true">→</td>
+        <td class="mono">{% if row.b_label %}{{ row.b_label }}{% else %}no far end{% endif %}</td>
+        <td>
+          <span class="map-status">{{ row.status_text }}</span>
+          {% if row.override %}<span class="map-flag">Overridden: {{ row.override.reason }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>

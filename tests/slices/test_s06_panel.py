@@ -22,7 +22,6 @@ from django.test.utils import CaptureQueriesContext
 from apps.catalog import services as catalog
 from apps.catalog.history import change_reason
 from apps.catalog.models import Link, Panel, Port, Rack
-from apps.imports import services as imports
 
 pytestmark = pytest.mark.django_db
 
@@ -159,17 +158,6 @@ def page(client: Client, label: str, query: str = "") -> Page:
     response = client.get(f"/panels/{panel(label).pk}/{query}")
     assert response.status_code == 200
     return Page(response.content.decode())
-
-
-@pytest.fixture
-def loaded(db, admin_user):
-    catalog.build_site("DC01", reason="Initial DC01 build", user=admin_user)
-    batch = imports.create_batch(
-        file_name="corrected_links.csv", data=corrected_text().encode(), user=admin_user
-    )
-    batch = imports.run(batch, commit=True, reason="Go-live import", user=admin_user)
-    assert batch.outcome == "committed", batch.errors[:5]
-    return batch
 
 
 FPP36 = "DC01-P03-NT01-FPP36"
@@ -366,8 +354,9 @@ def test_s06_qa07_links_between_elevation_and_panel(loaded, viewer_client):
         f"/racks/{nt01.pk}/?highlight=FPP36-01,FPP36-02,FPP36-03,FPP36-04#FPP36-01"
     )
     open_link = next(a for a in html.block("FPP36-01")["anchors"] if a["text"] == "Open link")
-    assert open_link["href"] == f"/racks/{nt01.pk}/?link=L0298#FPP36-01"
-    for word in ("Trace", "Edit link", "Set port status", "History"):
+    # S07 took over "Open link" (S06 A3): it now opens the link page.
+    assert open_link["href"] == "/links/L0298/"
+    for word in ("Edit link", "Set port status", "History"):
         assert word not in html.text, word
 
     # Every panel row on every rack links to its own panel.

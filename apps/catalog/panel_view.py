@@ -80,6 +80,7 @@ class Block:
     ports: list[PortCell] = field(default_factory=list)
     far_url: str = ""
     open_url: str = ""
+    trace_url: str = ""
 
     @property
     def short_label(self) -> str:

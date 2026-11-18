@@ -2,6 +2,11 @@
 
 Fixture users (S01): `abiy.admin` and `second.admin` are administrators, `tech.viewer` is a
 viewer. All use PASSWORD unless a test says otherwise, and none must change their password.
+
+Loaded DC01 (S07 amendment v2): `loaded` gives a test the full DC01 site with the 377 links of
+data/corrected_links.csv. It is built and imported once per test run, the first time a test asks
+for it, and committed; each test's own changes are still rolled back. Tests that need an empty
+catalog (S00–S03) come earlier in the run, so they never see it.
 """
 
 from __future__ import annotations
@@ -23,6 +28,10 @@ def make_user(db, django_user_model):
         must_change_password: bool = False,
         is_active: bool = True,
     ):
+        existing = django_user_model.objects.filter(username=username).first()
+        if existing is not None:
+            # Created once per run by the loaded-DC01 setup (`abiy.admin`); reuse it.
+            return existing
         return django_user_model.objects.create_user(
             username=username,
             password=password,
@@ -107,3 +116,55 @@ def position(dc01):
     from apps.catalog.services import find_position
 
     return find_position
+
+
+# ---------------------------------------------------------------- loaded DC01 (S07 amendment v2)
+
+CORRECTED_LINKS = "data/corrected_links.csv"
+
+
+@pytest.fixture(scope="session")
+def _dc01_loaded_once(django_db_setup, django_db_blocker):
+    """Build DC01 and import the corrected link list once per test run, committed.
+
+    Runs outside any test transaction (session fixtures are set up first), then refreshes the
+    table statistics so later queries get good plans. Returns the import batch's ID.
+    """
+    from pathlib import Path
+
+    from django.contrib.auth import get_user_model
+    from django.db import connection
+
+    from apps.catalog.models import Site
+    from apps.catalog.services import build_site
+    from apps.imports import services as imports
+    from apps.imports.models import ImportBatch
+
+    with django_db_blocker.unblock():
+        user_model = get_user_model()
+        admin = user_model.objects.filter(username="abiy.admin").first()
+        if admin is None:
+            admin = user_model.objects.create_user(
+                username="abiy.admin",
+                password=PASSWORD,
+                role="administrator",
+                full_name="Abiy Admin",
+                must_change_password=False,
+            )
+        if not Site.objects.filter(code="DC01").exists():
+            build_site("DC01", reason="Initial DC01 build", user=admin)
+            data = (Path(__file__).resolve().parents[1] / CORRECTED_LINKS).read_bytes()
+            batch = imports.create_batch(file_name="corrected_links.csv", data=data, user=admin)
+            batch = imports.run(batch, commit=True, reason="Go-live import", user=admin)
+            assert batch.outcome == "committed", batch.errors[:5]
+        with connection.cursor() as cursor:
+            cursor.execute("ANALYZE")
+        return ImportBatch.objects.filter(outcome="committed").order_by("pk").last().pk
+
+
+@pytest.fixture
+def loaded(_dc01_loaded_once, db):
+    """Loaded DC01 (built and imported once per run); this test's changes are rolled back."""
+    from apps.imports.models import ImportBatch
+
+    return ImportBatch.objects.get(pk=_dc01_loaded_once)

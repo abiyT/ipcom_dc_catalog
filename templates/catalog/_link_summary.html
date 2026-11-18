@@ -1,4 +1,4 @@
-{% comment %}Small link summary for the side panel (S04 A2); the full link page is S07.{% endcomment %}
+{% comment %}Small link summary for the side panel (S04 A2); the full link page is S07 (linked below).{% endcomment %}
 <section class="panel side-section link-summary" aria-labelledby="link-summary-heading">
   {% if summary.missing %}
   <div class="side-heading-row">
@@ -21,7 +21,8 @@
     <div class="fact"><dt>Status</dt><dd>{{ link.get_status_display }}</dd></div>
     <div class="fact"><dt>Source</dt><dd>{% if link.source_cell %}<span class="mono">{{ link.source_cell }}</span>{% else %}—{% endif %}</dd></div>
   </dl>
-  <p class="field-help">Trunk details, port mapping and history come with the link page.</p>
+  <p class="block-actions"><a class="btn btn-small" href="{{ summary.page_url }}">Open link page</a></p>
+  <p class="field-help">Trunk details, port mapping and history are on the link page.</p>
   {% endwith %}
   {% endif %}
 </section>

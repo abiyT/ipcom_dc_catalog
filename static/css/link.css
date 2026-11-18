@@ -1,0 +1,289 @@
+/*
+  Link page and trace (S07, WF-06 and WF-07). Uses elevation.css for notices, side panels and facts.
+  States as text and shape (design-system-decisions.md): faulty red with ×, reserved purple hatch,
+  overridden rows flagged in words; media colour along ends and the trunk.
+*/
+
+.link-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 18px;
+  align-items: start;
+}
+
+.link-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 1100px) {
+  .link-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.link-status .mono {
+  font-size: 13px;
+}
+
+.status-decommissioned {
+  text-decoration: line-through;
+}
+
+/* ------------------------------------------------------------------ ends */
+.ends {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 760px) {
+  .ends {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.end-card {
+  border-left: 4px solid var(--rule);
+}
+
+.end-fiber {
+  border-left-color: var(--fiber);
+}
+
+.end-copper {
+  border-left-color: var(--copper);
+}
+
+.end-heading {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.end-label {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.end-actions {
+  margin: 8px 0 0;
+}
+
+.cable-label {
+  margin: 0;
+  color: var(--muted);
+}
+
+.cable-label .mono {
+  color: var(--ink);
+}
+
+.trunk-facts .fact {
+  grid-template-columns: 104px minmax(0, 1fr);
+}
+
+/* ------------------------------------------------------------------ port mapping */
+.mapping-table th,
+.mapping-table td {
+  padding: 6px 10px;
+}
+
+.mapping-table tbody th {
+  font-weight: 600;
+  text-align: left;
+}
+
+.map-faulty .map-status {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.map-reserved .map-status {
+  padding: 0 6px;
+  border: 1px solid var(--reserved);
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--reserved) 35%, transparent) 5px 7px
+  );
+}
+
+.map-nofarend .map-status {
+  color: var(--muted);
+}
+
+.map-flag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px dashed var(--focus);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ history */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-entry {
+  padding-left: 10px;
+  border-left: 2px solid var(--rule);
+}
+
+.history-created {
+  border-left-style: dashed;
+}
+
+.history-title,
+.history-meta {
+  margin: 0;
+}
+
+.history-title time {
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+.history-changes {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.history-meta {
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ trace */
+.trace-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.trace-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.trace-form-row {
+  display: flex;
+  gap: 8px;
+}
+
+.trace-form-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.path {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 900px) {
+  .path {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hop {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+/* Media colour runs along the trunk. */
+.hop-trunk {
+  border-width: 4px 1px;
+  border-radius: 0;
+}
+
+.path-fiber .hop-trunk {
+  border-color: var(--fiber);
+}
+
+.path-copper .hop-trunk {
+  border-color: var(--copper);
+}
+
+.hop-phase2 {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+}
+
+.hop-flagged {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.hop-kind {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hop-label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hop-status.status-faulty {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.hop-status.status-reserved {
+  padding: 0 6px;
+  border: 1px solid var(--reserved);
+  border-radius: 4px;
+  align-self: flex-start;
+}
+
+.path-text {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.hops-table th,
+.hops-table td {
+  padding: 6px 10px;
+  text-align: left;
+}
+
+@media print {
+  .topbar,
+  .crumbs,
+  .no-print,
+  .skip-link {
+    display: none !important;
+  }
+
+  .path {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

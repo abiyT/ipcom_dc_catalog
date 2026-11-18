@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Link {{ link.link_id }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/link.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:racks' %}">DC01</a> / Links / <b>{{ link.link_id }}</b></p>
+<div class="page-title page-title-row">
+  <div>
+    <h1>Link <span class="mono">{{ link.link_id }}</span></h1>
+    <p class="sub link-status link-{{ link.media }}">{{ page.media_text }} trunk · <span class="mono">{{ link.trunk_type }}</span> · <span class="status-{{ link.status }}">{{ link.get_status_display }}</span></p>
+  </div>
+  {% if trace_url and link.status != "decommissioned" %}<a class="btn" href="{{ trace_url }}">Trace</a>{% endif %}
+</div>
+
+<div class="link-layout">
+  <div class="link-main">
+    <section class="ends" aria-label="Link ends">
+      {% for item in ends %}
+      <article class="panel end-card end-{{ link.media }}" data-end="{{ item.end.side }}">
+        <h2 class="end-heading">End {{ item.end.side }}</h2>
+        <p class="end-label mono">{{ item.end.label }}</p>
+        <p class="muted">{{ item.end.where }}</p>
+        <p class="end-actions"><a href="{{ item.elevation_url }}">Open in elevation</a> · <a href="{{ item.panel_url }}">Panel</a></p>
+      </article>
+      {% endfor %}
+    </section>
+    {% if page.end_a and page.end_b %}
+    <p class="cable-label">Printed on both cable ends: <span class="mono">{{ page.end_a.label }}</span> / <span class="mono">{{ page.end_b.label }}</span></p>
+    {% endif %}
+
+    {% include "catalog/_port_mapping.html" %}
+  </div>
+
+  <aside class="side link-side" aria-label="Trunk details and history">
+    <section class="panel side-section" aria-labelledby="trunk-heading">
+      <h2 id="trunk-heading">Trunk details</h2>
+      <dl class="facts trunk-facts">
+        <div class="fact"><dt>Media</dt><dd>{{ page.media_text }}</dd></div>
+        <div class="fact"><dt>Trunk type</dt><dd class="mono">{{ page.trunk_text }}</dd></div>
+        <div class="fact"><dt>Cable ID</dt><dd class="mono">{{ link.cable_id|default:"—" }}</dd></div>
+        <div class="fact"><dt>Length</dt><dd>{{ page.length_text }}</dd></div>
+        <div class="fact"><dt>MPO polarity</dt><dd>{{ link.polarity|default:"—" }}</dd></div>
+        <div class="fact"><dt>Install date</dt><dd>{{ page.install_date_text }}</dd></div>
+        <div class="fact"><dt>Status</dt><dd>{{ link.get_status_display }}</dd></div>
+        <div class="fact"><dt>Note</dt><dd>{{ link.note|default:"—"|linebreaksbr }}</dd></div>
+        <div class="fact"><dt>Source</dt><dd>{% if link.source_cell %}corrected_links.csv · Excel cell <span class="mono">{{ link.source_cell }}</span>{% else %}—{% endif %}</dd></div>
+      </dl>
+    </section>
+    {% include "catalog/_link_history.html" %}
+  </aside>
+</div>
+{% endblock %}

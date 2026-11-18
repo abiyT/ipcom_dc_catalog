@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Trace{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/link.css' %}">
+<script src="{% static 'js/trace.js' %}" defer></script>{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:racks' %}">DC01</a> / <b>Trace</b></p>
+<div class="page-title page-title-row">
+  <div>
+    <h1>Trace</h1>
+    <p class="sub">Follow a trunk position or a port to its far end.</p>
+  </div>
+  {% if result and result.hops %}
+  <div class="trace-tools no-print">
+    <button type="button" class="btn" data-copy-path>Copy path</button>
+    <button type="button" class="btn" data-print>Print</button>
+  </div>
+  {% endif %}
+</div>
+
+<form class="panel trace-form no-print" method="get" action="{% url 'catalog:trace' %}" role="search">
+  <label class="field-label" for="trace-from">From</label>
+  <div class="trace-form-row">
+    <input id="trace-from" class="input mono" type="text" name="from" value="{{ wanted }}" placeholder="DC01-P03-IT07-FPP41-01-P08" autocomplete="off" spellcheck="false" aria-describedby="trace-from-help">
+    <button class="btn btn-primary" type="submit">Trace</button>
+  </div>
+  <p id="trace-from-help" class="field-help">A full position label (DC01-P03-IT07-FPP41-01) or port label (DC01-P03-IT07-FPP41-01-P08).</p>
+</form>
+
+{% if error %}
+<div class="notice" role="alert"><span class="notice-missing">{{ error }}</span></div>
+{% endif %}
+
+{% if result %}
+{% if result.note %}<div class="notice" role="status"><span class="notice-missing">{{ result.note }}</span></div>{% endif %}
+
+{% if result.hops %}
+<section class="panel" aria-labelledby="path-heading">
+  <h2 id="path-heading">Path</h2>
+  <ol class="path path-{{ result.hops.0.media }}">
+    {% for hop in result.hops %}
+    <li class="hop hop-{{ hop.kind }}{% if hop.flag %} hop-flagged{% endif %}" data-type="{{ hop.kind }}" data-label="{{ hop.label }}">
+      <span class="hop-kind">{% if hop.kind == "phase2" %}Phase 2 · patch cord{% elif hop.kind == "trunk" %}Trunk{% elif forloop.first %}Start · {{ hop.kind }}{% else %}Far end · {{ hop.kind }}{% endif %}</span>
+      {% if hop.url %}<a class="hop-label mono" href="{{ hop.url }}">{{ hop.label }}</a>{% else %}<span class="hop-label">{{ hop.label }}</span>{% endif %}
+      <span class="hop-where muted">{{ hop.where }}</span>
+      {% if hop.status_text %}<span class="hop-status status-{{ hop.status }}">{{ hop.status_text }}</span>{% endif %}
+      {% if hop.flag %}<span class="map-flag">{{ hop.flag }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="path-text mono" data-path-text>{{ result.path_text }}</p>
+</section>
+
+<section class="panel" aria-labelledby="hops-heading">
+  <h2 id="hops-heading">Hops</h2>
+  <table class="table hops-table">
+    <thead><tr><th scope="col">#</th><th scope="col">Type</th><th scope="col">Label</th><th scope="col">Where</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {% for hop in result.hops %}{% if hop.kind != "phase2" %}
+      <tr data-type="{{ hop.kind }}" data-label="{{ hop.label }}">
+        <td>{{ forloop.counter }}</td>
+        <td>{{ hop.kind|capfirst }}</td>
+        <td><a class="mono" href="{{ hop.url }}">{{ hop.label }}</a>{% if hop.flag %} <span class="map-flag">{{ hop.flag }}</span>{% endif %}</td>
+        <td>{{ hop.where }}</td>
+        <td>{{ hop.status_text }}</td>
+      </tr>
+      {% endif %}{% endfor %}
+    </tbody>
+  </table>
+  <p class="field-help no-print">Select a label to open that object.</p>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
