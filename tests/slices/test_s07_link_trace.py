@@ -321,8 +321,9 @@ def test_s07_qa06_trace_from_a_position(loaded, viewer_client):
     assert spare.hops == []
     unknown = get(viewer_client, "/trace/?from=DC01-P09-NT01-FPP42-01")
     assert "No trunk position or port DC01-P09-NT01-FPP42-01" in unknown.text
+    # S08 (as S07 A2 planned): a short label lists its matches instead of asking for a full one.
     short = get(viewer_client, "/trace/?from=FPP36-01")
-    assert "Use a full label such as DC01-P03-NT01-FPP36-01" in short.text
+    assert "8 matches for FPP36-01" in short.text
     empty = get(viewer_client, "/trace/")
     assert empty.hops == [] and "From" in empty.text
 

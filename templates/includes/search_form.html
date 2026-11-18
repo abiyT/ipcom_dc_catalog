@@ -1,0 +1,6 @@
+{% comment %}Search in the top bar (S08, FR-08): every signed-in page.{% endcomment %}
+<form class="topbar-search" method="get" action="{% url 'catalog:search' %}" role="search">
+  <label class="visually-hidden" for="topbar-q">Search label, link or cable ID</label>
+  <input id="topbar-q" type="search" name="q" value="{{ search_query|default:'' }}" placeholder="Search label, link or cable ID" autocomplete="off" spellcheck="false">
+  <button class="btn btn-small" type="submit">Search</button>
+</form>

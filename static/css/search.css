@@ -1,0 +1,155 @@
+/*
+  Search results (S08, WF-08). Uses elevation.css for notices and toggles.
+  Media is written as text (MPO-24 / UTP-6) beside its colour; the matched text is marked.
+*/
+
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.type-tabs .count {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 12px;
+}
+
+.result-group h2 {
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+details.result-group > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+
+details.result-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.result-group > summary::before {
+  content: "▸";
+  color: var(--muted);
+}
+
+details.result-group[open] > summary::before {
+  content: "▾";
+}
+
+details.result-group[open] .show-hint {
+  display: none;
+}
+
+details.result-group > summary h2 {
+  margin: 0;
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 6px 10px;
+  border-left: 4px solid var(--rule);
+  border-radius: 4px;
+  background: var(--raised);
+}
+
+.result .btn {
+  margin-left: auto;
+}
+
+.result-fiber {
+  border-left-color: var(--fiber);
+}
+
+.result-copper {
+  border-left-color: var(--copper);
+}
+
+.result-label {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--focus) 35%, transparent);
+  color: var(--ink);
+}
+
+.results-table th,
+.results-table td {
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.results-table tbody th {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.results-table tr.result {
+  display: table-row;
+  background: transparent;
+}
+
+.results-table tr.result-fiber th {
+  box-shadow: inset 4px 0 0 var(--fiber);
+}
+
+.results-table tr.result-copper th {
+  box-shadow: inset 4px 0 0 var(--copper);
+}
+
+.media-tag {
+  font-size: 12px;
+}
+
+.result-fiber .media-tag {
+  color: var(--fiber-text);
+}
+
+.result-copper .media-tag {
+  color: var(--copper-text);
+}
+
+.result-ports {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+
+@media (max-width: 760px) {
+  .results-table thead {
+    display: none;
+  }
+
+  .results-table tr.result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 6px 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .results-table tr.result th {
+    grid-column: 1 / -1;
+  }
+}

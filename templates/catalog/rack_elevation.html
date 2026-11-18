@@ -11,11 +11,13 @@
   <p class="sub">{{ elevation.role_name }} · {{ rack.height_u }}U{% if rack.template %} · template: {{ rack.template.name }}{% endif %} · front view</p>
 </div>
 
-{% if highlighted or missing %}
+{% if highlighted or missing or search_q %}
 <div class="notice" role="status">
+  {% if search_q %}<span>Opened from search <b class="mono">"{{ search_q }}"</b>:</span>{% endif %}
   {% if highlighted %}<span><b>{{ highlighted|length }} position{{ highlighted|length|pluralize }} highlighted</b> <span class="mono">({{ highlighted|join:", " }})</span></span>{% endif %}
   {% for label in missing %}<span class="notice-missing"><span class="mono">{{ label }}</span> is not on this rack</span>{% endfor %}
-  <a href="{{ urls.clear }}">Clear</a>
+  {% if highlighted or missing %}<a href="{{ urls.clear }}">Clear</a>{% endif %}
+  {% if search_url %}<a href="{{ search_url }}">Back to results</a>{% endif %}
 </div>
 {% endif %}
 

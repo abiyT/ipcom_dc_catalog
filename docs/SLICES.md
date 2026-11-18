@@ -63,7 +63,7 @@ Rules:
 | S05 | Site overview and pod view | FR-01 (WF-02, WF-03) | S04 | todo |
 | S06 | Panel view and port grid | FR-04 (WF-05) | S04 | shipped |
 | S07 | Link detail and trace | FR-05, FR-06 (WF-06, WF-07) | S06 | shipped |
-| S08 | Search | FR-08 (WF-08) | S04 | todo |
+| S08 | Search | FR-08 (WF-08) | S04 | shipped |
 | S09 | Utilisation report | FR-09 (WF-09) | S06 | todo |
 | S10 | Rack QR pages and labels | FR-10, FR-11 (WF-16, WF-17) | S06, S07 | todo |
 | S11 | Connectivity editing | Add, re-patch, decommission, trunk details, port status, port override (WF-11) | S07 | todo |

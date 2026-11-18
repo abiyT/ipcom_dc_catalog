@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if search_query %}Search {{ search_query }}{% else %}Search{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/search.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:racks' %}">DC01</a> / <b>Search</b></p>
+<div class="page-title">
+  <h1>Search{% if search_query %} <span class="mono">{{ search_query }}</span>{% endif %}</h1>
+  <p class="sub">Racks, panels, trunk positions, ports, link IDs and cable IDs, by full or partial label.</p>
+</div>
+
+{% if hint %}<p class="notice" role="status">{{ hint }}</p>{% endif %}
+
+{% if results %}
+{% if results.total %}
+<div class="search-filters">
+  <nav class="toggle type-tabs" aria-label="Result types">
+    {% for tab in tabs %}<a class="toggle-option" href="{{ tab.url }}" data-type="{{ tab.type|default:'all' }}" data-count="{{ tab.count }}"{% if tab.type == kind %} aria-current="true"{% endif %}>{{ tab.label }} <span class="count">{{ tab.count }}</span></a>{% endfor %}
+  </nav>
+  <nav class="toggle" aria-label="Media">
+    {% for option in media_options %}<a class="toggle-option" href="{{ option.url }}"{% if option.value == media %} aria-current="true"{% endif %}>{{ option.label }}</a>{% endfor %}
+  </nav>
+</div>
+
+{% with groups=results.groups counts=results.counts %}
+{% if groups.racks %}
+<section class="panel result-group" aria-labelledby="g-racks">
+  <h2 id="g-racks">Racks · {{ counts.racks }}</h2>
+  <ul class="result-list">
+    {% for row in groups.racks %}
+    <li class="result" data-type="rack" data-label="{{ row.label }}">
+      <span class="result-label mono">{{ row.parts.0 }}<mark>{{ row.parts.1 }}</mark>{{ row.parts.2 }}</span>
+      <span class="muted">{{ row.details }}</span>
+      <a class="btn btn-small" href="{{ row.urls.open }}">Open elevation</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if counts.racks > limit %}<p class="field-help">Showing {{ limit }} of {{ counts.racks }} — narrow the search or pick a type.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if groups.panels %}
+<section class="panel result-group" aria-labelledby="g-panels">
+  <h2 id="g-panels">Panels · {{ counts.panels }}</h2>
+  <ul class="result-list">
+    {% for row in groups.panels %}
+    <li class="result result-{{ row.media }}" data-type="panel" data-label="{{ row.label }}">
+      <span class="result-label mono">{{ row.parts.0 }}<mark>{{ row.parts.1 }}</mark>{{ row.parts.2 }}</span>
+      <span class="muted">{{ row.details }}</span>
+      <a class="btn btn-small" href="{{ row.urls.open }}">Open panel</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if counts.panels > limit %}<p class="field-help">Showing {{ limit }} of {{ counts.panels }} — narrow the search or pick a type.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if groups.positions %}
+<section class="panel result-group" aria-labelledby="g-positions">
+  <h2 id="g-positions">Trunk positions · {{ counts.positions }}</h2>
+  <table class="table results-table">
+    <thead><tr><th scope="col">Label</th><th scope="col">Media</th><th scope="col">Far end</th><th scope="col">Link</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+    <tbody>
+      {% for row in groups.positions %}
+      <tr class="result result-{{ row.media }}" data-type="position" data-label="{{ row.label }}">
+        <th scope="row" class="mono">{{ row.parts.0 }}<mark>{{ row.parts.1 }}</mark>{{ row.parts.2 }}</th>
+        <td><span class="media-tag mono">{{ row.media_tag }}</span></td>
+        <td>{% if row.urls.far %}<a class="mono far-link" href="{{ row.urls.far }}">{{ row.far_short }}</a>{% else %}<span class="muted">{{ row.status }}</span>{% endif %}</td>
+        <td>{% if row.urls.link %}<a class="mono" href="{{ row.urls.link }}">{{ row.link_id }}</a>{% else %}—{% endif %}</td>
+        <td><a href="{{ row.urls.open }}">Open in elevation</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if counts.positions > limit %}<p class="field-help">Showing {{ limit }} of {{ counts.positions }} — narrow the search or pick a type.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if groups.links %}
+<details class="panel result-group" data-group="links"{% if kind == "links" %} open{% endif %}>
+  <summary><h2>Links · {{ counts.links }}</h2> <span class="muted show-hint">Show</span></summary>
+  <ul class="result-list">
+    {% for row in groups.links %}
+    <li class="result result-{{ row.media }}" data-type="link" data-label="{{ row.label }}">
+      <a class="result-label mono" href="{{ row.urls.open }}">{{ row.parts.0 }}<mark>{{ row.parts.1 }}</mark>{{ row.parts.2 }}</a>
+      <span class="media-tag mono">{{ row.media_tag }}</span>
+      <span class="muted mono">{{ row.details }}</span>
+      <span>{{ row.status }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if counts.links > limit %}<p class="field-help">Showing {{ limit }} of {{ counts.links }} — narrow the search or pick a type.</p>{% endif %}
+</details>
+{% endif %}
+
+{% if groups.ports %}
+<details class="panel result-group" data-group="ports"{% if kind == "ports" %} open{% endif %}>
+  <summary><h2>Ports · {{ counts.ports }}</h2> <span class="muted show-hint">Show</span></summary>
+  <ul class="result-list result-ports">
+    {% for row in groups.ports %}
+    <li class="result result-{{ row.media }}" data-type="port" data-label="{{ row.label }}">
+      <a class="result-label mono" href="{{ row.urls.open }}">{{ row.parts.0 }}<mark>{{ row.parts.1 }}</mark>{{ row.parts.2 }}</a>
+      <span>{{ row.status }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if counts.ports > limit %}<p class="field-help">Showing {{ limit }} of {{ counts.ports }} — narrow the search or pick a type.</p>{% endif %}
+</details>
+{% endif %}
+{% endwith %}
+
+{% else %}
+<section class="panel" aria-labelledby="no-results">
+  <h2 id="no-results">No matches for <span class="mono">{{ results.query }}</span></h2>
+  {% if results.closest_links %}
+  <p class="muted">Closest labels:</p>
+  <ul class="result-list closest">
+    {% for item in results.closest_links %}<li class="result" data-type="closest-{{ item.kind }}" data-label="{{ item.label }}"><a class="mono" href="{{ item.url }}">{{ item.label }}</a> <span class="muted">{{ item.kind }}</span></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Check the label, or search for part of it, for example P03-IT07 or FPP41-01.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

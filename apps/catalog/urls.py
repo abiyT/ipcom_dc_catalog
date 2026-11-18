@@ -10,4 +10,6 @@ urlpatterns = [
     path("panels/<int:pk>/", views.panel, name="panel"),
     path("links/<str:link_id>/", views.link, name="link"),
     path("trace/", views.trace_page, name="trace"),
+    path("search/", views.search_page, name="search"),
+    path("search/suggest/", views.search_suggest, name="search_suggest"),
 ]

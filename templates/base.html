@@ -17,6 +17,7 @@
     <span class="logo-slot" title="Awash Bank">Awash Bank</span>
     <span class="app-name">{{ APP_NAME }}</span>
     <nav class="nav" aria-label="Main">{% block nav %}{% include "includes/nav.html" %}{% endblock %}</nav>
+    {% if user.is_authenticated %}{% include "includes/search_form.html" %}{% endif %}
     {% if user.is_authenticated %}{% include "includes/account.html" %}{% endif %}
   </header>
   {% endblock %}

@@ -541,6 +541,24 @@ select:focus-visible {
   box-shadow: inset 0 -2px 0 var(--action);
 }
 
+/* Top bar: search (S08) */
+.topbar-search {
+  display: flex;
+  flex: 1 1 260px;
+  gap: 6px;
+  max-width: 420px;
+  margin-left: auto;
+}
+
+.topbar-search input {
+  min-width: 0;
+}
+
+.topbar-search .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
 .account {
   display: flex;
   align-items: center;

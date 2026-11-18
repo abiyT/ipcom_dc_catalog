@@ -1,5 +1,7 @@
 // Trace page (S07): "Copy path" copies the path as text; "Print" opens the browser's print.
-// Without this script the path text is still selectable and the browser can print the page.
+// S08: the "From" field gets up to 10 position and port labels as you type.
+// Without this script the path text is still selectable, the browser can print the page and the
+// "From" field takes full or partial labels.
 document.addEventListener("click", function (event) {
   var copy = event.target.closest("[data-copy-path]");
   if (copy) {
@@ -33,3 +35,33 @@ function selectText(element) {
   selection.removeAllRanges();
   selection.addRange(range);
 }
+
+(function () {
+  var field = document.getElementById("trace-from");
+  var list = document.getElementById("trace-suggestions");
+  if (!field || !list || !field.dataset.suggestUrl) return;
+  var timer = null;
+  var asked = "";
+  field.addEventListener("input", function () {
+    clearTimeout(timer);
+    var text = field.value.trim();
+    if (text.length < 2 || text === asked) return;
+    timer = setTimeout(function () {
+      asked = text;
+      fetch(field.dataset.suggestUrl + "?q=" + encodeURIComponent(text), {
+        headers: { "Accept": "application/json" },
+        credentials: "same-origin",
+      })
+        .then(function (response) { return response.ok ? response.json() : { labels: [] }; })
+        .then(function (data) {
+          list.textContent = "";
+          (data.labels || []).forEach(function (label) {
+            var option = document.createElement("option");
+            option.value = label;
+            list.appendChild(option);
+          });
+        })
+        .catch(function () { /* suggestions are optional */ });
+    }, 200);
+  });
+})();

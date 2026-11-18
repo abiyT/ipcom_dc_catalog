@@ -29,6 +29,10 @@ class TraceError(Exception):
     """A label that cannot be traced, with a message for the person."""
 
 
+class NotFullLabel(TraceError):
+    """Not a full position or port label; search may still find what it names (S08)."""
+
+
 @dataclass
 class Hop:
     kind: str  # position, port, trunk or phase2
@@ -97,10 +101,10 @@ def parse(label: str) -> tuple[TrunkPosition, int | None]:
         position_text, port_number = match["position"], int(match["port"])
     if not POSITION_LABEL.match(position_text):
         if SHORT_LABEL.match(text):
-            raise TraceError(
+            raise NotFullLabel(
                 f"{text} is a short label. Use a full label such as DC01-P03-NT01-FPP36-01."
             )
-        raise TraceError(
+        raise NotFullLabel(
             f"{text} is not a trunk position or port label. "
             "Use a full label such as DC01-P03-NT01-FPP36-01 or DC01-P03-NT01-FPP36-01-P07."
         )

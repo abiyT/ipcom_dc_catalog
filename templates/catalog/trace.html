@@ -24,11 +24,25 @@
 <form class="panel trace-form no-print" method="get" action="{% url 'catalog:trace' %}" role="search">
   <label class="field-label" for="trace-from">From</label>
   <div class="trace-form-row">
-    <input id="trace-from" class="input mono" type="text" name="from" value="{{ wanted }}" placeholder="DC01-P03-IT07-FPP41-01-P08" autocomplete="off" spellcheck="false" aria-describedby="trace-from-help">
+    <input id="trace-from" class="input mono" type="text" name="from" value="{{ wanted }}" placeholder="DC01-P03-IT07-FPP41-01-P08" autocomplete="off" spellcheck="false" aria-describedby="trace-from-help" list="trace-suggestions" data-suggest-url="{% url 'catalog:search_suggest' %}">
+    <datalist id="trace-suggestions"></datalist>
     <button class="btn btn-primary" type="submit">Trace</button>
   </div>
-  <p id="trace-from-help" class="field-help">A full position label (DC01-P03-IT07-FPP41-01) or port label (DC01-P03-IT07-FPP41-01-P08).</p>
+  <p id="trace-from-help" class="field-help">A position or port label, full (DC01-P03-IT07-FPP41-01-P08) or partial (P03-IT07-FPP41-01). Suggestions appear as you type.</p>
 </form>
+
+{% if matches %}
+<section class="panel" aria-labelledby="matches-heading">
+  <h2 id="matches-heading">{{ match_count }} matches for <span class="mono">{{ wanted }}</span></h2>
+  <p class="muted">Pick one to trace.</p>
+  <ul class="match-list">
+    {% for item in matches %}<li data-type="match" data-label="{{ item.label }}"><a class="mono" href="{{ item.url }}">{{ item.label }}</a></li>{% endfor %}
+  </ul>
+  {% if match_count > matches|length %}<p class="field-help">Showing {{ matches|length }} of {{ match_count }}. Type more of the label to narrow it down.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if matched %}<div class="notice" role="status"><span>Matched <span class="mono">{{ matched }}</span></span></div>{% endif %}
 
 {% if error %}
 <div class="notice" role="alert"><span class="notice-missing">{{ error }}</span></div>

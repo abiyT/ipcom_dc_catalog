@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from urllib.parse import urlencode
 
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -15,7 +15,8 @@ from .elevation import rack_elevation, racks_by_room
 from .link_view import link_page
 from .models import Link, Panel, Rack
 from .panel_view import panel_page
-from .trace import TraceError, trace
+from .search import LIMIT, MIN_LENGTH, TYPES, normalise, position_or_port_labels, resolve, search
+from .trace import NotFullLabel, TraceError, trace
 
 MAX_HIGHLIGHTS = 50
 
@@ -102,10 +103,15 @@ def rack(request, pk):
             }
 
     first = highlighted[0] if highlighted else ""
+    search_q = normalise(request.GET.get("search", ""))[:100]
     return render(
         request,
         "catalog/rack_elevation.html",
         {
+            "search_q": search_q,
+            "search_url": f"{reverse('catalog:search')}?{urlencode({'q': search_q})}"
+            if search_q
+            else "",
             "rack": rack,
             "elevation": elevation,
             "full": full,
@@ -228,14 +234,125 @@ def link(request, link_id):
 @require_safe
 def trace_page(request):
     wanted = request.GET.get("from", "").strip()
-    result, error = None, ""
+    result, error, matched = None, "", ""
+    matches: list[dict] = []
+    match_count = 0
     if wanted:
         try:
             result = trace(wanted)
+        except NotFullLabel:
+            # S08: a partial label is traced when it names exactly one position (or port).
+            found, match_count = resolve(wanted)
+            if match_count == 1:
+                matched = found[0]
+                result = trace(matched)
+            elif match_count == 0:
+                error = f"No trunk position or port matches {normalise(wanted)}"
+            else:
+                matches = [{"label": label, "url": trace_url(label)} for label in found]
         except TraceError as problem:
             error = str(problem)
     return render(
         request,
         "catalog/trace.html",
-        {"wanted": wanted.upper(), "result": result, "error": error},
+        {
+            "wanted": wanted.upper(),
+            "result": result,
+            "error": error,
+            "matched": matched,
+            "matches": matches,
+            "match_count": match_count,
+        },
     )
+
+
+def _rack_jump_search(rack_pk: int, shorts: list[str], q: str) -> str:
+    target = reverse("catalog:rack", args=[rack_pk])
+    query = urlencode({"highlight": ",".join(shorts), "search": q}, safe=",")
+    return f"{target}?{query}#{shorts[0]}" if shorts else f"{target}?{urlencode({'search': q})}"
+
+
+@never_cache
+@require_safe
+def search_page(request):
+    q = normalise(request.GET.get("q", ""))[:100]
+    kind = request.GET.get("type", "")
+    kind = kind if kind in TYPES else ""
+    media = request.GET.get("media", "")
+    media = media if media in ("fiber", "copper") else ""
+    results, hint = None, ""
+    if not q:
+        hint = "Type a label, link ID or cable ID, for example P03-IT07, L0298 or FPP41-01."
+    elif len(q) < MIN_LENGTH:
+        hint = f"Type at least {MIN_LENGTH} characters."
+    else:
+        results = search(q, media, (kind,) if kind else TYPES)
+        for row in results.groups.get("racks", []):
+            row.urls["open"] = _rack_jump_search(row.obj.pk, row.matched_positions, q)
+        for row in results.groups.get("panels", []):
+            row.urls["open"] = reverse("catalog:panel", args=[row.obj.pk])
+        for row in results.groups.get("positions", []):
+            short = row.label.split("-", 3)[3]
+            row.urls["open"] = _rack_jump_search(row.obj.panel.rack_id, [short], q)
+            if row.far is not None:
+                row.urls["far"] = _rack_jump(row.far.panel.rack_id, row.far_label.split("-", 3)[3])
+            if row.link_id:
+                row.urls["link"] = reverse("catalog:link", args=[row.link_id])
+        for row in results.groups.get("links", []):
+            row.urls["open"] = reverse("catalog:link", args=[row.label])
+        for row in results.groups.get("ports", []):
+            short = row.label.split("-", 3)[3]
+            target = reverse("catalog:panel", args=[row.obj.position.panel_id])
+            row.urls["open"] = f"{target}?{urlencode({'port': short})}#{short}"
+        closest = []
+        for kind_name, label, obj in results.closest:
+            if kind_name == "rack":
+                url = reverse("catalog:rack", args=[obj.pk])
+            elif kind_name == "panel":
+                url = reverse("catalog:panel", args=[obj.pk])
+            else:
+                url = _rack_jump(obj.panel.rack_id, label.split("-", 3)[3])
+            closest.append({"kind": kind_name, "label": label, "url": url})
+        results.closest_links = closest
+
+    def url(**changes) -> str:
+        params = {"q": q, "type": kind, "media": media, **changes}
+        return f"{reverse('catalog:search')}?{urlencode({k: v for k, v in params.items() if v})}"
+
+    tabs = []
+    if results is not None:
+        tabs.append({"type": "", "label": "All", "count": results.total, "url": url(type="")})
+        for name in TYPES:
+            tabs.append(
+                {
+                    "type": name,
+                    "label": name.capitalize(),
+                    "count": results.counts[name],
+                    "url": url(type=name),
+                }
+            )
+    media_options = [
+        {"value": value, "label": label, "url": url(media=value)}
+        for value, label in (("", "All"), ("fiber", "Fiber"), ("copper", "Copper"))
+    ]
+    return render(
+        request,
+        "catalog/search.html",
+        {
+            "search_query": q,
+            "kind": kind,
+            "media": media,
+            "results": results,
+            "hint": hint,
+            "tabs": tabs,
+            "media_options": media_options,
+            "limit": LIMIT,
+        },
+    )
+
+
+@never_cache
+@require_safe
+def search_suggest(request):
+    """Up to 10 position and port labels for the trace "From" field (S08)."""
+    return JsonResponse({"labels": position_or_port_labels(request.GET.get("q", ""))})
