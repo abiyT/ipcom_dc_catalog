@@ -13,7 +13,8 @@ from django.views.decorators.http import require_safe
 
 from .elevation import rack_elevation, racks_by_room
 from .link_view import link_page
-from .models import Link, Panel, Rack
+from .models import Link, Panel, Rack, Room, Site
+from .overview import ROLE_ORDER, link_groups, site_figures
 from .panel_view import panel_page
 from .search import LIMIT, MIN_LENGTH, TYPES, normalise, position_or_port_labels, resolve, search
 from .trace import NotFullLabel, TraceError, trace
@@ -44,6 +45,7 @@ def racks(request):
 @require_safe
 def rack(request, pk):
     rack = get_object_or_404(Rack.objects.select_related("room__site", "template"), pk=pk)
+    request.session["last_rack"] = rack.pk  # S05: "Last viewed" on the pod view
     full = request.GET.get("labels") == "full"
     every_u = request.GET.get("empty") == "all"
     wanted = _highlight_labels(request.GET.get("highlight", ""))
@@ -356,3 +358,70 @@ def search_page(request):
 def search_suggest(request):
     """Up to 10 position and port labels for the trace "From" field (S08)."""
     return JsonResponse({"labels": position_or_port_labels(request.GET.get("q", ""))})
+
+
+# ---------------------------------------------------------------- S05: site overview and pod view
+
+
+@never_cache
+@require_safe
+def site(request, code):
+    site = get_object_or_404(Site, code=code.upper())
+    figures, _ = site_figures(site)
+    return render(request, "catalog/site.html", {"site": site, "figures": figures})
+
+
+def _role_key(figures) -> int:
+    return ROLE_ORDER.get(figures.rack.role, 9)
+
+
+ROOM_SORTS = {
+    "rack": lambda f: (f.rack.code,),
+    "role": lambda f: (_role_key(f), f.rack.code),
+    "fiber": lambda f: (f.fiber.ratio, _role_key(f), f.rack.code),
+    "copper": lambda f: (f.copper.ratio, _role_key(f), f.rack.code),
+}
+
+
+@never_cache
+@require_safe
+def room(request, pk):
+    room = get_object_or_404(Room.objects.select_related("site"), pk=pk)
+    view = "list" if request.GET.get("view") == "list" else "minis"
+    sort = request.GET.get("sort", "")
+    sort = sort if sort in ROOM_SORTS else ""
+    figures, _ = site_figures(room.site, last_rack_id=request.session.get("last_rack"))
+    room_figures = figures.room(room.pk)
+    racks = list(room_figures.racks)
+    if sort:
+        racks.sort(key=ROOM_SORTS[sort])
+    groups = link_groups(room, room.site)
+    base = reverse("catalog:room", args=[room.pk])
+
+    def url(**changes) -> str:
+        params = {"view": "list" if view == "list" else "", "sort": sort, **changes}
+        query = urlencode({k: v for k, v in params.items() if v})
+        return f"{base}?{query}" if query else base
+
+    return render(
+        request,
+        "catalog/room.html",
+        {
+            "room": room,
+            "figures": room_figures,
+            "racks": racks,
+            "groups": groups,
+            "group_totals": {
+                "fiber": sum(g.fiber for g in groups),
+                "copper": sum(g.copper for g in groups),
+                "total": sum(g.total for g in groups),
+            },
+            "view": view,
+            "sort": sort,
+            "urls": {
+                "minis": url(view=""),
+                "list": url(view="list"),
+                "sort": {key: url(view="list", sort=key) for key in ROOM_SORTS},
+            },
+        },
+    )

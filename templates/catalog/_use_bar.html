@@ -1,0 +1,7 @@
+{% comment %}Positions used of total, as numbers and a bar (the numbers carry the meaning, not the colour).{% endcomment %}
+<div class="use" data-use="{{ media }}">
+  <span class="use-name">{{ name }}</span>
+  <span class="use-value mono">{{ use.used }} / {{ use.total }}</span>
+  <span class="use-bar use-{{ media }}" aria-hidden="true"><span style="width: {{ use.percent }}%"></span></span>
+  {% if use.spare %}<span class="use-spare muted">{{ use.spare }} spare</span>{% else %}<span class="use-spare">0 spare</span>{% endif %}
+</div>

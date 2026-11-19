@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static catalog_extras %}
+
+{% block title %}{{ site.code }} · Site overview{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/overview.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><b>{{ site.code }}</b></p>
+<div class="page-title">
+  <h1><span class="mono">{{ site.code }}</span> · Site overview</h1>
+  <p class="sub">{{ figures.pods }} pod{{ figures.pods|pluralize }} · {{ figures.telecom_rooms }} telecom room{{ figures.telecom_rooms|pluralize }} · {{ figures.rack_total }} rack{{ figures.rack_total|pluralize }}</p>
+</div>
+
+<section class="stats" aria-label="Site totals">
+  <div class="panel stat" data-stat="links">
+    <p class="stat-label">Active links</p>
+    <p class="stat-value">{{ figures.active_total|thousands }}</p>
+    <p class="stat-sub">{{ figures.active.fiber|thousands }} fiber · {{ figures.active.copper|thousands }} copper{% if figures.planned %} · {{ figures.planned }} planned{% endif %}</p>
+  </div>
+  <div class="panel stat stat-fiber" data-stat="fiber">
+    <p class="stat-label">Fiber positions used</p>
+    <p class="stat-value">{{ figures.fiber.used|thousands }} / {{ figures.fiber.total|thousands }}</p>
+    <p class="stat-sub">{{ figures.fiber.spare }} spare</p>
+  </div>
+  <div class="panel stat stat-copper" data-stat="copper">
+    <p class="stat-label">Copper positions used</p>
+    <p class="stat-value">{{ figures.copper.used|thousands }} / {{ figures.copper.total|thousands }}</p>
+    <p class="stat-sub">{{ figures.copper.spare }} spare</p>
+    {% if not figures.copper.spare %}<p class="stat-alert">No copper spare positions on site</p>{% endif %}
+  </div>
+  <div class="panel stat" data-stat="ports">
+    <p class="stat-label">Ports (each end)</p>
+    <p class="stat-value">{{ figures.fiber_ports|thousands }} · {{ figures.copper_ports|thousands }}</p>
+    <p class="stat-sub">LC duplex · RJ45</p>
+  </div>
+</section>
+
+<section aria-labelledby="rooms-heading">
+  <div class="rooms-head">
+    <h2 id="rooms-heading">Rooms</h2>
+    <ul class="legend" aria-label="Legend">
+      <li><span class="swatch swatch-fiber" aria-hidden="true"></span>Fiber (MPO-24)</li>
+      <li><span class="swatch swatch-copper" aria-hidden="true"></span>Copper (UTP-6)</li>
+      <li><span class="swatch swatch-spare" aria-hidden="true"></span>Spare</li>
+    </ul>
+  </div>
+  <div class="room-cards">
+    {% for room in figures.rooms %}
+    <article class="panel room-card" data-room="{{ room.label }}" aria-labelledby="room-{{ room.room.pk }}">
+      <h3 id="room-{{ room.room.pk }}"><a href="{% url 'catalog:room' room.room.pk %}"><span class="mono">{{ room.room.code }}</span> · {{ room.room.get_room_type_display }}</a></h3>
+      <p class="muted">{{ room.racks|length }} rack{{ room.racks|length|pluralize }}</p>
+      {% include "catalog/_use_bar.html" with name="Fiber positions" use=room.fiber media="fiber" %}
+      {% include "catalog/_use_bar.html" with name="Copper positions" use=room.copper media="copper" %}
+      <ul class="rack-chips">
+        {% for rack in room.racks %}<li><a class="rack-chip mono" href="{% url 'catalog:rack' rack.rack.pk %}" data-rack="{{ rack.rack.label }}">{{ rack.rack.code }}<span class="visually-hidden"> · {{ rack.rack.label }}</span></a></li>{% endfor %}
+      </ul>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

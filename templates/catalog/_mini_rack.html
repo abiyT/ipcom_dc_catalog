@@ -1,0 +1,11 @@
+{% comment %}One rack drawn to U scale (WF-03 note 2): every U a row, panels at their U with 4 cells; used solid, spare dashed.{% endcomment %}
+<li class="mini{% if f.last_viewed %} rack-last-viewed{% endif %}" data-rack="{{ f.rack.code }}">
+  <a class="mini-link" href="{% url 'catalog:rack' f.rack.pk %}" aria-label="{{ f.rack.label }}, {{ f.rack.get_role_display }} rack, fiber {{ f.fiber.used }} of {{ f.fiber.total }}, copper {{ f.copper.used }} of {{ f.copper.total }} positions used{% if f.last_viewed %}, last viewed{% endif %}">
+    <span class="mini-head"><span class="mini-code mono">{{ f.rack.code }}</span> <span class="muted">{{ f.rack.get_role_display }}</span></span>
+    <span class="mini-figures mono">F {{ f.fiber.used }}/{{ f.fiber.total }} · C {{ f.copper.used }}/{{ f.copper.total }}</span>
+    {% if f.last_viewed %}<span class="last-viewed-tag">Last viewed</span>{% endif %}
+    <span class="mini-rack">
+      {% for u, panel in f.rows %}<span class="mini-u{% if panel %} mini-panel mini-{{ panel.media }}{% endif %}" data-u="{{ u }}"{% if panel %} data-panel="{{ panel.code }}"{% endif %}>{% if panel %}{% for number, used in panel.cells %}<span class="cell {% if used %}cell-used{% else %}cell-spare{% endif %}" data-cell="{{ panel.code }}-0{{ number }}"><span class="visually-hidden">{% if used %}used{% else %}spare{% endif %}</span></span>{% endfor %}{% endif %}</span>{% endfor %}
+    </span>
+  </a>
+</li>

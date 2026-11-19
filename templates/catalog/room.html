@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ figures.label }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/overview.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:site' room.site.code %}">{{ room.site.code }}</a> / <b>{{ room.code }}</b></p>
+<div class="page-title">
+  <h1><span class="mono">{{ figures.label }}</span> · {{ room.get_room_type_display }}</h1>
+  <p class="sub">{{ figures.role_summary }} · fiber {{ figures.fiber.used }}/{{ figures.fiber.total }} · copper {{ figures.copper.used }}/{{ figures.copper.total }} positions used</p>
+</div>
+
+<div class="elev-tools">
+  <div class="toggle" role="group" aria-label="View">
+    <a class="toggle-option" href="{{ urls.minis }}"{% if view == "minis" %} aria-current="true"{% endif %}>Mini elevations</a>
+    <a class="toggle-option" href="{{ urls.list }}"{% if view == "list" %} aria-current="true"{% endif %}>List</a>
+  </div>
+  <ul class="legend" aria-label="Legend">
+    <li><span class="swatch swatch-fiber" aria-hidden="true"></span>Fiber (MPO-24)</li>
+    <li><span class="swatch swatch-copper" aria-hidden="true"></span>Copper (UTP-6)</li>
+    <li><span class="swatch swatch-spare" aria-hidden="true"></span>Spare</li>
+    <li><span class="swatch swatch-highlight" aria-hidden="true"></span>Last viewed</li>
+  </ul>
+</div>
+
+{% if view == "list" %}
+<section class="panel" aria-labelledby="list-heading">
+  <h2 id="list-heading" class="visually-hidden">Racks</h2>
+  <table class="table rack-table">
+    <thead>
+      <tr>
+        <th scope="col"><a href="{{ urls.sort.rack }}"{% if sort == "rack" %} aria-current="true"{% endif %}>Rack</a></th>
+        <th scope="col"><a href="{{ urls.sort.role }}"{% if sort == "role" %} aria-current="true"{% endif %}>Role</a></th>
+        <th scope="col" class="num">Panels</th>
+        <th scope="col" class="num"><a href="{{ urls.sort.fiber }}"{% if sort == "fiber" %} aria-current="true"{% endif %}>Fiber used</a></th>
+        <th scope="col" class="num"><a href="{{ urls.sort.copper }}"{% if sort == "copper" %} aria-current="true"{% endif %}>Copper used</a></th>
+        <th scope="col" class="num">Spare</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in racks %}
+      <tr data-rack="{{ f.rack.code }}"{% if f.last_viewed %} class="rack-last-viewed"{% endif %}>
+        <th scope="row"><a class="mono" href="{% url 'catalog:rack' f.rack.pk %}">{{ f.rack.code }}</a>{% if f.last_viewed %} <span class="last-viewed-tag">Last viewed</span>{% endif %}</th>
+        <td>{{ f.rack.get_role_display }}</td>
+        <td class="num">{{ f.panel_count }}</td>
+        <td class="num mono">{{ f.fiber.used }} / {{ f.fiber.total }}</td>
+        <td class="num mono">{{ f.copper.used }} / {{ f.copper.total }}</td>
+        <td class="num">{{ f.spare }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="field-help">Select a column heading to sort. Select a rack to open its elevation.</p>
+</section>
+{% else %}
+<section aria-labelledby="minis-heading">
+  <h2 id="minis-heading" class="visually-hidden">Mini elevations</h2>
+  <ol class="minis">
+    {% for f in racks %}{% include "catalog/_mini_rack.html" %}{% endfor %}
+  </ol>
+  <p class="field-help">Panels drawn at their U position. Select a rack to open its elevation.</p>
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="groups-heading">
+  <div class="side-heading-row">
+    <h2 id="groups-heading">Links touching this {{ room.get_room_type_display|lower }}</h2>
+    <span class="muted">{{ group_totals.total }} link{{ group_totals.total|pluralize }}</span>
+  </div>
+  {% if groups %}
+  <table class="table connections link-groups">
+    <thead><tr><th scope="col">Link group</th><th scope="col" class="num">Fiber</th><th scope="col" class="num">Copper</th><th scope="col" class="num">Total</th></tr></thead>
+    <tbody>
+      {% for g in groups %}
+      <tr data-group="{{ g.name }}" data-fiber="{{ g.fiber }}" data-copper="{{ g.copper }}">
+        <th scope="row">{{ g.name }}</th>
+        <td class="num">{{ g.fiber|default:"—" }}</td>
+        <td class="num">{{ g.copper|default:"—" }}</td>
+        <td class="num">{{ g.total }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">Total</th><td class="num" data-total="fiber">{{ group_totals.fiber }}</td><td class="num" data-total="copper">{{ group_totals.copper }}</td><td class="num" data-total="links">{{ group_totals.total }}</td></tr></tfoot>
+  </table>
+  {% else %}
+  <p class="muted">No live links touch this room.</p>
+  {% endif %}
+</section>
+{% endblock %}

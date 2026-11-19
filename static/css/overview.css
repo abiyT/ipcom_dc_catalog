@@ -1,0 +1,263 @@
+/*
+  Site overview and pod view (S05, WF-02 and WF-03). Uses elevation.css for legend, toggles,
+  rack chips and tables. Numbers are always written next to bars; spare cells are dashed.
+*/
+
+/* ------------------------------------------------------------------ site totals */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1000px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stat p {
+  margin: 0;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  margin: 4px 0 !important;
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.stat-sub {
+  color: var(--muted);
+}
+
+.stat-fiber {
+  border-top: 3px solid var(--fiber);
+}
+
+.stat-copper {
+  border-top: 3px solid var(--copper);
+}
+
+.stat-alert {
+  margin-top: 6px !important;
+  padding: 4px 8px;
+  border: 1px solid var(--copper);
+  border-left-width: 4px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ room cards */
+.rooms-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.room-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.room-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.room-card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.room-card p {
+  margin: 0;
+}
+
+.use {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+}
+
+.use-name {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.use-value {
+  font-weight: 600;
+  text-align: right;
+}
+
+.use-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.use-bar > span {
+  display: block;
+  height: 100%;
+}
+
+.use-fiber > span {
+  background: var(--fiber);
+}
+
+.use-copper > span {
+  background: var(--copper);
+}
+
+.use-spare {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ mini elevations */
+.minis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mini {
+  width: 132px;
+}
+
+.mini-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.mini-link:hover {
+  border-color: var(--action);
+}
+
+.rack-last-viewed .mini-link {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+
+.mini-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.mini-code {
+  font-weight: 600;
+}
+
+.mini-figures {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.last-viewed-tag {
+  align-self: flex-start;
+  padding: 0 6px;
+  border: 1px solid var(--focus);
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.mini-rack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+/* One row per U, so every rack is drawn to the same U scale. */
+.mini-u {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  height: 5px;
+}
+
+.cell {
+  border-radius: 1px;
+}
+
+.mini-fiber .cell-used {
+  background: var(--fiber);
+}
+
+.mini-copper .cell-used {
+  background: var(--copper);
+}
+
+.cell-spare {
+  outline: 1px dashed var(--spare);
+  outline-offset: -1px;
+}
+
+/* ------------------------------------------------------------------ list view and groups */
+.rack-table th,
+.rack-table td,
+.link-groups th,
+.link-groups td {
+  padding: 6px 10px;
+}
+
+.rack-table .num,
+.link-groups .num {
+  text-align: right;
+}
+
+.rack-table thead a[aria-current="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.rack-table tr.rack-last-viewed th {
+  box-shadow: inset 3px 0 0 var(--focus);
+}
+
+.link-groups tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.link-groups tfoot th,
+.link-groups tfoot td {
+  border-top: 1px solid var(--rule);
+  font-weight: 600;
+}

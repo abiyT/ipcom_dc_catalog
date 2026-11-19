@@ -46,6 +46,9 @@ CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 APP_VERSION = env("APP_VERSION", "0.1.0")
 
+# The site the "Site" navigation item opens (S05). DC01 is the only site in phase 1.
+CATALOG_SITE = env("CATALOG_SITE", "DC01")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
