@@ -65,7 +65,7 @@ Rules:
 | S07 | Link detail and trace | FR-05, FR-06 (WF-06, WF-07) | S06 | shipped |
 | S08 | Search | FR-08 (WF-08) | S04 | shipped |
 | S09 | Utilisation report | FR-09 (WF-09) | S06 | shipped |
-| S10 | Rack QR pages and labels | FR-10, FR-11 (WF-16, WF-17) | S06, S07 | todo |
+| S10 | Rack QR pages and labels | FR-10, FR-11 (WF-16, WF-17) | S06, S07 | locked |
 | S11 | Connectivity editing | Add, re-patch, decommission, trunk details, port status, port override (WF-11) | S07 | todo |
 | S12 | Change history and revert | FR-13 (WF-10) | S11 | todo |
 | S13 | Exports | FR-12 (WF-18) | S04, S03 | todo |
