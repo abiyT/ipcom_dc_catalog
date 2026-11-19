@@ -5,7 +5,6 @@ Plan version: 1
 Depends on: S04
 Locked: 2026-11-18 by Abiy
 Shipped: 2026-11-19 · tag slice/S05
-Shipped: —
 
 ## Goal
 

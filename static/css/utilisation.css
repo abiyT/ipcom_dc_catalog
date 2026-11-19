@@ -1,0 +1,166 @@
+/*
+  Utilisation report (S09, WF-09). Uses elevation.css for the toggles and overview.css for the
+  summary cards. Media are always written next to their colour; spare is the word "Spare" and a
+  dashed outline, never colour alone.
+*/
+
+.util-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.util-exports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.util-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  align-items: center;
+}
+
+.util-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.util-control-label {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.toggle-disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.toggle-disabled:hover {
+  color: var(--muted);
+}
+
+.util-heading {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.util-note {
+  margin: -6px 0 12px;
+}
+
+/* ------------------------------------------------------------------ table */
+.util-table {
+  min-width: 720px;
+}
+
+.util-table th,
+.util-table td {
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.util-table .num {
+  text-align: right;
+}
+
+.util-table tbody th {
+  font-weight: 600;
+  text-align: left;
+}
+
+.util-table tfoot th,
+.util-table tfoot td {
+  border-top: 2px solid var(--rule);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.util-spare {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px dashed var(--spare);
+  border-radius: 999px;
+}
+
+.util-none,
+.util-table tfoot .util-none {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.util-bar-cell {
+  width: 120px;
+  min-width: 80px;
+}
+
+.util-bar {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.util-bar > span {
+  display: block;
+  height: 100%;
+}
+
+.util-bar-fiber > span {
+  background: var(--fiber);
+}
+
+.util-bar-copper > span {
+  background: var(--copper);
+}
+
+.util-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+
+.util-section-head .util-heading {
+  margin: 0;
+}
+
+.util-section-head p {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ spare positions */
+.spare-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spare-item a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 2px 10px;
+  border: 1px dashed var(--spare);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.spare-none {
+  margin: 0;
+  font-weight: 600;
+}

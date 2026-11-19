@@ -1,0 +1,56 @@
+{% load catalog_extras %}
+<section class="panel" aria-labelledby="table-heading">
+  <h2 id="table-heading" class="util-heading">By {{ report.child }}</h2>
+  <div class="table-wrap" tabindex="0" role="region" aria-labelledby="table-heading">
+    <table class="table util-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ report.child|capfirst }}</th>
+          {% if report.child == "position" %}<th scope="col">Status</th><th scope="col">Link</th>{% else %}
+          {% if show_fiber %}<th scope="col" class="num">Fiber used</th><th scope="col" class="num">Spare</th><td class="util-bar-cell"></td>{% endif %}
+          {% if show_copper %}<th scope="col" class="num">Copper used</th><th scope="col" class="num">Spare</th><td class="util-bar-cell"></td>{% endif %}{% endif %}
+          <th scope="col" class="num">Ports in use</th>
+          <th scope="col" class="num">Free</th>
+          <th scope="col" class="num">Faulty</th>
+          <th scope="col" class="num">Reserved</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report.rows %}
+        <tr data-row="{{ row.label }}">
+          {% if report.child == "position" %}
+          <th scope="row" class="mono">{{ row.code }}</th>
+          <td data-col="status">{% if row.in_use %}In use{% else %}<span class="util-spare">Spare</span>{% endif %}</td>
+          <td data-col="link">{% if row.in_use %}<a class="mono" href="{{ row.url }}">{{ row.link_id }}</a>{% else %}—{% endif %}</td>
+          {% else %}
+          <th scope="row"><a class="mono" href="{{ row.url }}">{{ row.code }}</a></th>
+          {% include "catalog/_utilisation_cells.html" with bars=True %}
+          {% endif %}
+          <td class="num" data-col="in-use">{{ row.ports.in_use|thousands }}</td>
+          <td class="num" data-col="free">{{ row.ports.free|thousands }}</td>
+          <td class="num" data-col="faulty">{{ row.ports.faulty|thousands }}</td>
+          <td class="num" data-col="reserved">{{ row.ports.reserved|thousands }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% with row=report.total %}
+      <tfoot>
+        <tr data-total="{{ row.label }}">
+          <th scope="row">{{ row.code }} total</th>
+          {% if report.child == "position" %}
+          <td data-col="status">{% if show_fiber and row.fiber.total %}{{ row.fiber.used }} of {{ row.fiber.total }} in use{% elif row.copper.total %}{{ row.copper.used }} of {{ row.copper.total }} in use{% endif %}</td>
+          <td></td>
+          {% else %}
+          {% include "catalog/_utilisation_cells.html" %}
+          {% endif %}
+          <td class="num" data-col="in-use">{{ row.ports.in_use|thousands }}</td>
+          <td class="num" data-col="free">{{ row.ports.free|thousands }}</td>
+          <td class="num" data-col="faulty">{{ row.ports.faulty|thousands }}</td>
+          <td class="num" data-col="reserved">{{ row.ports.reserved|thousands }}</td>
+        </tr>
+      </tfoot>
+      {% endwith %}
+    </table>
+  </div>
+  {% if table_help %}<p class="field-help">{{ table_help }}</p>{% endif %}
+</section>

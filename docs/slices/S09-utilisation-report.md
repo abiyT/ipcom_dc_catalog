@@ -1,10 +1,10 @@
 # S09 · Utilisation report
 
-Status: locked
+Status: shipped
 Plan version: 1
 Depends on: S06
 Locked: 2026-11-19 by Abiy
-Shipped: —
+Shipped: 2026-11-19 · tag slice/S09
 
 ## Goal
 
@@ -70,14 +70,14 @@ None. The report reads the catalog only; the 377 imported links are unchanged.
 
 ## Steps
 
-- [ ] **1. Utilisation figures.** `apps/catalog/utilisation.py`, building on S05's `Use`, `ROLE_ORDER` and room order.
+- [x] **1. Utilisation figures.** `apps/catalog/utilisation.py`, building on S05's `Use`, `ROLE_ORDER` and room order.
   - Done in a fixed number of queries: the site's trunk positions with panel, rack, room, media and live link ID; and port counts per position by condition, aggregated in the database.
   - Builds figures for site, room, rack, panel and position: positions used / total / spare by media, and ports in use / free / faulty / reserved.
   - Filters by media and produces the scope's spare position labels.
   - Files: `apps/catalog/utilisation.py`.
   - Done when: the figures behind QA-02 to QA-06 are right at the service level.
   - QA: S09-QA-02, S09-QA-03, S09-QA-04, S09-QA-05, S09-QA-06
-- [ ] **2. Report page at site scope.** Page `/utilisation/` with:
+- [x] **2. Report page at site scope.** Page `/utilisation/` with:
   - crumbs, title, scope and media controls;
   - the four cards, with "0" and "set by administrators" when no port status is set;
   - the room table with its total row;
@@ -85,32 +85,32 @@ None. The report reads the catalog only; the 377 imported links are unchanged.
   - "Utilisation" in the navigation.
 
   Files: `apps/catalog/{views,urls}.py`, `templates/catalog/utilisation.html`, `templates/catalog/_utilisation_table.html`, `templates/includes/nav.html`, `static/css/utilisation.css`. Done when: QA-01 to QA-06 pass. QA: S09-QA-01, S09-QA-02, S09-QA-03, S09-QA-04, S09-QA-05, S09-QA-06
-- [ ] **3. Drill-down to room, rack and panel.**
+- [x] **3. Drill-down to room, rack and panel.**
   - `?room=`, `?rack=` and `?panel=` scopes with their own rows, cards, totals and spare list.
   - Crumbs and the scope control.
   - Every row links one level down; panel-scope rows show In use with the link ID linking to the link page, or Spare.
   - An unknown ID, or a room, rack or panel outside the catalog site, returns 404.
 
   Files: `apps/catalog/views.py`, `templates/catalog/utilisation.html`, `templates/catalog/_utilisation_table.html`. Done when: QA-07 and QA-08 pass. QA: S09-QA-07, S09-QA-08
-- [ ] **4. Media filter.**
+- [x] **4. Media filter.**
   - `&media=fiber|copper` on every scope: cards, columns, totals, port counts and spare list cover that media only.
   - Drill-down links, crumbs and export links keep it.
   - An unknown value means All.
 
   Files: `apps/catalog/views.py`, templates. Done when: QA-09 passes. QA: S09-QA-09
-- [ ] **5. CSV export.** `/utilisation/export.csv` with the same query parameters:
+- [x] **5. CSV export.** `/utilisation/export.csv` with the same query parameters:
   - UTF-8 with a byte-order mark;
   - a header row, one row per table row with full labels, and the total row;
   - file name `DC01-utilisation-<scope>-<media>-<YYYY-MM-DD>.csv`.
 
   Files: `apps/catalog/{views,urls,utilisation}.py`. Done when: QA-10 passes. QA: S09-QA-10
-- [ ] **6. Excel export.** `/utilisation/export.xlsx` with the same rows on sheet "Utilisation" and the spare list on sheet "Spare positions"; numbers stored as numbers; same file name pattern.
+- [x] **6. Excel export.** `/utilisation/export.xlsx` with the same rows on sheet "Utilisation" and the spare list on sheet "Spare positions"; numbers stored as numbers; same file name pattern.
   - Written by a small built-in XLSX writer (standard library `zipfile`, no new dependency, A3), which S13 can reuse.
   - Files: `apps/core/xlsx.py`, `apps/catalog/views.py`.
   - Done when: QA-11 passes.
   - QA: S09-QA-11
-- [ ] **7. Speed.** Query count and response time for the four scopes and both exports. Files: `tests/slices/test_s09_utilisation.py`. Done when: QA-12 passes. QA: S09-QA-12
-- [ ] **8. Visual and file check.**
+- [x] **7. Speed.** Query count and response time for the four scopes and both exports. Files: `tests/slices/test_s09_utilisation.py`. Done when: QA-12 passes. QA: S09-QA-12
+- [x] **8. Visual and file check.**
   - Compare the report at site, room, rack and panel scope with WF-09 in the browser at 1280 px on the development database.
   - Check keyboard use and the layout at 768 px.
   - Open both exports in Excel.
@@ -179,6 +179,38 @@ None yet.
 
 ## Out-of-plan findings
 
+- 2026-11-19 · The shipped S05 plan header had a leftover `Shipped: —` line under the real `Shipped:` line (a slip in the S05 ship). Removed in this slice's working tree with the user told; documentation only, no S05 behaviour or QA point changes.
+
 ## Work log
 
+- 2026-11-19 · started
+- 2026-11-19 · step 1 · utilisation figures in a fixed number of queries (rooms, racks, scope positions as values, live links, port counts per position and condition aggregated in the database); rows for room, rack, panel and position; spare list in room / rack / U / number order; percent rounded down (A6) · `apps/catalog/utilisation.py`
+- 2026-11-19 · step 2 · report page `/utilisation/` with crumbs, scope and media controls, four cards, room table with total row and the spare list linking to elevations with `?highlight=`; "Utilisation" in the navigation after "Racks" (Racks no longer marked current on the report) · `apps/catalog/{views,urls}.py`, `templates/catalog/utilisation.html`, `templates/catalog/_utilisation_table.html`, `templates/includes/nav.html`, `static/css/utilisation.css`; also `templates/catalog/_utilisation_cells.html`, a small partial for the media cells shared by rows and the total row
+- 2026-11-19 · step 3 · `?room=`, `?rack=`, `?panel=` scopes; crumbs and scope control (levels above link up, levels below inactive); panel scope shows In use with the link ID linking to the link page, or Spare; unknown or non-numeric IDs return 404 · `apps/catalog/views.py`, templates
+- 2026-11-19 · step 4 · media filter on cards, columns, totals, ports and spare list; kept by drill-down links, crumbs, scope control and export links; unknown value means All · `apps/catalog/views.py`, templates
+- 2026-11-19 · step 5 · CSV export, UTF-8 with byte-order mark, header, full labels, total row "<scope> total"; the other media's columns empty under a media filter · `apps/catalog/{views,urls,utilisation}.py`
+- 2026-11-19 · step 6 · Excel export with sheets "Utilisation" and "Spare positions", numbers as numeric cells, bold header row; built-in writer on the standard library (A3) · `apps/core/xlsx.py`, `apps/catalog/views.py`. Checked outside Django too: the writer's files and the app's site export open in openpyxl and in LibreOffice with both sheets and numeric figures
+- 2026-11-19 · step 7 · speed test for the four scopes, the copper filter and both exports: at most 20 queries and under 1 second each · `tests/slices/test_s09_utilisation.py`
+- 2026-11-19 · run 1 (`.git/s09-run.cmd`): ruff, Django check and migrations check clean; S09 points 11 of 12 passed. QA-09 failed on a test bug (the export links were looked up among non-link elements); the test was fixed. Full suite 139 of 140, the one failure being that same QA-09, which pytest had already loaded before the fix
+- 2026-11-19 · step 8 · browser check at 1280 px on the development database against WF-09: cards 96% and 100%, room table with total, 14 spare positions; drill-down P03 → NT01 → FPP30 (01 L0215, 02 L0262, 03 L0306 In use, 04 Spare) and back up with the crumbs. Changes from the check to match WF-09: fiber and copper bars next to the used figures, zero spare shown as a warning (bold, danger colour, the number still written), compact dashed spare chips with "Where new links can go today" beside the heading. At 768 px: cards in two columns, no overlap, no sideways page scroll (the table scrolls inside its box, which is now keyboard-focusable). Tab reaches the skip link, navigation, crumbs, exports, scope and media controls, every row link and every spare position with the 2 px blue focus ring. Exports opening in Excel itself (QA-15) is left to the ship-time manual check
+- 2026-11-19 · run 2 (`.git/s09-run2.cmd`): ruff clean; S09 points 12 of 12 passed. Status set to ready
 ## QA record
+
+### QA run 2026-11-19 (plan v1) · PASSED
+
+| ID | Type | Result | Note |
+| --- | --- | --- | --- |
+| G0 | gate | pass | origin/main has no new commits (S05 and the S09 plan lock are on GitHub) |
+| G1 | gate | pass | only S09 files changed, plus the S05 plan header fix recorded under Out-of-plan findings; secrets check empty; no unpushed commits (plan(S09): lock v1 already pushed) |
+| G2 | gate | pass | ruff check and format clean (105 files) |
+| G3 | gate | pass | no issues |
+| G4 | gate | pass | no changes detected; no migrations in this slice |
+| G5 | gate | pass | 140 passed in 27 min 12 s |
+| G6 | gate | pass | dev and prod images built |
+| Smoke | gate | pass | "Smoke check passed."; utilisation.css served (2,616 bytes) with the bars and the spare chips |
+| S09-QA-01 to QA-12 | auto | pass | 12 passed in 18 s |
+| S09-QA-13 | manual | pass | checked by Claude in the browser at 1280 px on the restarted app with the collected CSS. "Utilisation" in the navigation opens the report with cards 96% (378 used · 14 spare) and 100% (376 used · 0 spare, shown as a warning). The room table and "Site total" row match WF-09, with bars, and the 14 spare positions show as dashed chips. P03 → NT01 → FPP30 drills down (11 racks, 13 panels, positions 01–03 In use with L0215, L0262, L0306 and 04 Spare); crumbs and the scope control lead back up. Fiber and Copper change cards, table and spare list together ("No copper spare positions."). The development database has 1 faulty and 1 reserved port on P03 from the S06 check, and the report shows them. |
+| S09-QA-14 | manual | pass | checked by Claude in the browser: Tab alone reaches the skip link, navigation, crumbs, both exports, scope and media controls and every row link, each with the 2 px blue focus ring; Enter on the FPP30 row opens the panel scope. At 768 px on site and rack scope the cards wrap to two columns, nothing overlaps and the page does not scroll sideways (the table scrolls inside its own box). |
+| S09-QA-15 | manual | pass | checked by Abiy in Excel: both exports at site scope and at P03 with Fiber; the .xlsx opens without a repair message with sheets "Utilisation" and "Spare positions" and numeric figures; the CSV shows the labels intact with the same figures as the screen |
+
+No waivers.

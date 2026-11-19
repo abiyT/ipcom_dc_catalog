@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if report.level == "site" %}Utilisation{% else %}{{ report.scope_label }} · Utilisation{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/overview.css' %}">
+<link rel="stylesheet" href="{% static 'css/utilisation.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{{ site_url }}">{{ report.site.code }}</a>{% for crumb in crumbs %} / {% if crumb.current %}<b>{{ crumb.crumb }}</b>{% else %}<a href="{{ crumb.url }}">{{ crumb.crumb }}</a>{% endif %}{% endfor %}</p>
+<div class="page-title util-head">
+  <div>
+    <h1>Utilisation{% if report.level != "site" %} · <span class="mono">{{ report.scope_label }}</span>{% endif %}</h1>
+    <p class="sub">Trunk positions in use vs spare, and port status</p>
+  </div>
+  <div class="util-exports">
+    <a class="btn" href="{{ export_xlsx }}" data-export="xlsx">Export Excel</a>
+    <a class="btn" href="{{ export_csv }}" data-export="csv">Export CSV</a>
+  </div>
+</div>
+
+<div class="util-controls">
+  <div class="util-control">
+    <span class="util-control-label" id="scope-label">Scope</span>
+    <div class="toggle" role="group" aria-labelledby="scope-label" data-control="scope">
+      {% for level in levels %}{% if level.url %}<a class="toggle-option" href="{{ level.url }}"{% if level.current %} aria-current="true"{% endif %}>{{ level.name }}</a>{% else %}<span class="toggle-option toggle-disabled" aria-disabled="true" title="Select a row to drill down">{{ level.name }}</span>{% endif %}{% endfor %}
+    </div>
+  </div>
+  <div class="util-control">
+    <span class="util-control-label" id="media-label">Media</span>
+    <div class="toggle" role="group" aria-labelledby="media-label" data-control="media">
+      {% for label, value, url in media_urls %}<a class="toggle-option" href="{{ url }}"{% if value == report.media %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<section class="stats" aria-label="Totals">
+  {% for card in cards %}
+  <div class="panel stat {{ card.css }}" data-stat="{{ card.key }}">
+    <p class="stat-label">{{ card.label }}</p>
+    <p class="stat-value">{{ card.value }}</p>
+    <p class="stat-sub{% if card.none %} util-none{% endif %}">{{ card.sub }}</p>
+  </div>
+  {% endfor %}
+</section>
+
+{% include "catalog/_utilisation_table.html" %}
+
+<section class="panel" aria-labelledby="spare-heading">
+  <div class="util-section-head">
+    <h2 id="spare-heading" class="util-heading">Spare positions · {% for media, count in spare_counts %}{{ count }} {{ media }}{% if not forloop.last %}, {% endif %}{% endfor %}</h2>
+    <p class="muted">Where new links can go today</p>
+  </div>
+  {% if report.spare %}
+  <ul class="spare-list">
+    {% for spare in report.spare %}
+    <li data-spare="{{ spare.label }}" class="spare-item spare-{{ spare.media }}"><a class="mono" href="{{ spare.url }}">{{ spare.label }}<span class="visually-hidden"> · {{ spare.media }}, spare</span></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="spare-none">No {% if report.media %}{{ report.media }} {% endif %}spare positions{% if report.level != "site" %} in {{ report.scope_label }}{% endif %}.</p>
+  {% endif %}
+</section>
+{% endblock %}

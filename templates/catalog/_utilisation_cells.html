@@ -1,0 +1,6 @@
+{% load catalog_extras %}{% if show_fiber %}<td class="num mono" data-col="fiber">{% if row.fiber.total %}{{ row.fiber.used|thousands }} / {{ row.fiber.total|thousands }}{% else %}—{% endif %}</td>
+<td class="num{% if row.fiber.total and not row.fiber.spare %} util-none{% endif %}" data-col="fiber-spare">{% if row.fiber.total %}{{ row.fiber.spare|thousands }}{% else %}—{% endif %}</td>
+<td class="util-bar-cell" aria-hidden="true">{% if bars and row.fiber.total %}<span class="util-bar util-bar-fiber"><span style="width: {{ row.fiber.percent }}%"></span></span>{% endif %}</td>{% endif %}
+{% if show_copper %}<td class="num mono" data-col="copper">{% if row.copper.total %}{{ row.copper.used|thousands }} / {{ row.copper.total|thousands }}{% else %}—{% endif %}</td>
+<td class="num{% if row.copper.total and not row.copper.spare %} util-none{% endif %}" data-col="copper-spare">{% if row.copper.total %}{{ row.copper.spare|thousands }}{% else %}—{% endif %}</td>
+<td class="util-bar-cell" aria-hidden="true">{% if bars and row.copper.total %}<span class="util-bar util-bar-copper"><span style="width: {{ row.copper.percent }}%"></span></span>{% endif %}</td>{% endif %}

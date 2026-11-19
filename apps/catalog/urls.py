@@ -14,4 +14,7 @@ urlpatterns = [
     path("trace/", views.trace_page, name="trace"),
     path("search/", views.search_page, name="search"),
     path("search/suggest/", views.search_suggest, name="search_suggest"),
+    path("utilisation/", views.utilisation, name="utilisation"),
+    path("utilisation/export.csv", views.utilisation_csv, name="utilisation_csv"),
+    path("utilisation/export.xlsx", views.utilisation_xlsx, name="utilisation_xlsx"),
 ]

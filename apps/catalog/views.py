@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import re
 from urllib.parse import urlencode
 
-from django.http import Http404, JsonResponse
+from django.conf import settings
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
+
+from apps.core import xlsx
 
 from .elevation import rack_elevation, racks_by_room
 from .link_view import link_page
@@ -18,6 +24,7 @@ from .overview import ROLE_ORDER, link_groups, site_figures
 from .panel_view import panel_page
 from .search import LIMIT, MIN_LENGTH, TYPES, normalise, position_or_port_labels, resolve, search
 from .trace import NotFullLabel, TraceError, trace
+from .utilisation import LEVELS, floor_percent, report
 
 MAX_HIGHLIGHTS = 50
 
@@ -425,3 +432,187 @@ def room(request, pk):
             },
         },
     )
+
+
+# ---------------------------------------------------------------- S09: utilisation report
+
+MEDIA_FILTERS = ("fiber", "copper")
+
+
+def _scope_id(request, name: str) -> int | None:
+    value = request.GET.get(name, "").strip()
+    if not value:
+        return None
+    if not value.isdigit():
+        raise Http404(f"No such {name}.")
+    return int(value)
+
+
+def _utilisation_report(request):
+    """The report for the scope and media filter in the query string (S09 A1)."""
+    site = get_object_or_404(Site, code=settings.CATALOG_SITE)
+    room = rack = panel = None
+    panel_id, rack_id, room_id = (_scope_id(request, n) for n in ("panel", "rack", "room"))
+    if panel_id is not None:
+        panel = get_object_or_404(
+            Panel.objects.select_related("rack__room"), pk=panel_id, rack__room__site=site
+        )
+    elif rack_id is not None:
+        rack = get_object_or_404(Rack.objects.select_related("room"), pk=rack_id, room__site=site)
+    elif room_id is not None:
+        room = get_object_or_404(Room, pk=room_id, site=site)
+    media = request.GET.get("media", "")
+    media = media if media in MEDIA_FILTERS else None
+    return report(site, room=room, rack=rack, panel=panel, media=media)
+
+
+def _utilisation_query(scope: dict, media: str | None) -> str:
+    params = {**scope, "media": media or ""}
+    query = urlencode({k: v for k, v in params.items() if v})
+    return f"?{query}" if query else ""
+
+
+@never_cache
+@require_safe
+def utilisation(request):
+    result = _utilisation_report(request)
+    base = reverse("catalog:utilisation")
+    media = result.media
+
+    # Scope of each level above the current one, for crumbs and the scope control.
+    panel = result.panel
+    rack = result.rack or (panel.rack if panel else None)
+    room = result.room or (rack.room if rack else None)
+    scopes = {"site": {}}
+    if room is not None:
+        scopes["room"] = {"room": room.pk}
+    if rack is not None:
+        scopes["rack"] = {"rack": rack.pk}
+    if panel is not None:
+        scopes["panel"] = {"panel": panel.pk}
+    names = {
+        "site": "Utilisation",
+        "room": room.code if room else "",
+        "rack": rack.code if rack else "",
+        "panel": result.total.code if panel else "",
+    }
+    current = LEVELS.index(result.level)
+    levels = []
+    for i, level in enumerate(LEVELS):
+        levels.append(
+            {
+                "name": level.capitalize(),
+                "crumb": names[level],
+                "url": f"{base}{_utilisation_query(scopes[level], media)}" if i <= current else "",
+                "current": i == current,
+            }
+        )
+
+    scope = scopes[result.level]
+    child = result.child
+    for row in result.rows:
+        if child == "position":
+            row.url = reverse("catalog:link", args=[row.link_id]) if row.in_use else ""
+        else:
+            row.url = f"{base}{_utilisation_query({child: row.pk}, media)}"
+    for spare in result.spare:
+        target = reverse("catalog:rack", args=[spare.rack_pk])
+        spare.url = f"{target}?{urlencode({'highlight': spare.short_label})}#{spare.short_label}"
+    return render(
+        request,
+        "catalog/utilisation.html",
+        {
+            "report": result,
+            "levels": levels,
+            "crumbs": levels[: current + 1],
+            "site_url": reverse("catalog:site", args=[result.site.code]),
+            "media_urls": [
+                (label, value, f"{base}{_utilisation_query(scope, value)}")
+                for label, value in (("All", None), ("Fiber", "fiber"), ("Copper", "copper"))
+            ],
+            "export_csv": reverse("catalog:utilisation_csv") + _utilisation_query(scope, media),
+            "export_xlsx": reverse("catalog:utilisation_xlsx") + _utilisation_query(scope, media),
+            "spare_counts": [(m, result.spare_count(m)) for m in result.medias],
+            "cards": _utilisation_cards(result),
+            "show_fiber": result.media != "copper",
+            "show_copper": result.media != "fiber",
+            "table_help": TABLE_HELP.get(child, ""),
+        },
+    )
+
+
+TABLE_HELP = {
+    "room": "Select a room to see its racks.",
+    "rack": "Select a rack to see its panels.",
+    "panel": "Select a panel to see its positions.",
+    "position": "Select a link ID to open the link.",
+}
+
+
+def _utilisation_cards(result) -> list[dict]:
+    cards = []
+    for media in result.medias:
+        use = result.total.use(media)
+        name = "Fiber" if media == "fiber" else "Copper"
+        if use.total:
+            value = f"{floor_percent(use)}%"
+            sub = f"{use.used:,} used · {use.spare:,} spare"
+        else:
+            value, sub = "—", f"No {media} positions here"
+        cards.append(
+            {
+                "key": media,
+                "css": f"stat-{media}",
+                "label": f"{name} positions",
+                "value": value,
+                "sub": sub,
+                "none": bool(use.total) and not use.spare,
+            }
+        )
+    for key, label in (("faulty", "Faulty ports"), ("reserved", "Reserved ports")):
+        value = getattr(result.total.ports, key)
+        cards.append(
+            {
+                "key": key,
+                "css": "",
+                "label": label,
+                "value": f"{value:,}",
+                "sub": "set by administrators",
+            }
+        )
+    return cards
+
+
+def _export_name(result, extension: str) -> str:
+    today = timezone.localdate().isoformat()
+    media = result.media or "all"
+    return f"{result.site.code}-utilisation-{result.scope_code}-{media}-{today}.{extension}"
+
+
+def _attachment(content, content_type: str, name: str) -> HttpResponse:
+    response = HttpResponse(content, content_type=content_type)
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response
+
+
+@never_cache
+@require_safe
+def utilisation_csv(request):
+    """The report table as CSV, UTF-8 with a byte-order mark so Excel keeps the labels (A4)."""
+    result = _utilisation_report(request)
+    buffer = io.StringIO()
+    csv.writer(buffer, lineterminator="\r\n").writerows(result.export_rows())
+    return _attachment(
+        "\ufeff" + buffer.getvalue(), "text/csv; charset=utf-8", _export_name(result, "csv")
+    )
+
+
+@never_cache
+@require_safe
+def utilisation_xlsx(request):
+    """The report table and the spare positions as an Excel workbook (A3, A4)."""
+    result = _utilisation_report(request)
+    data = xlsx.workbook(
+        [("Utilisation", result.export_rows()), ("Spare positions", result.export_spare())]
+    )
+    return _attachment(data, xlsx.CONTENT_TYPE, _export_name(result, "xlsx"))
