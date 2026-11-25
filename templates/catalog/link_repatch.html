@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Re-patch {{ link.link_id }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/editing.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Links / <a href="{{ cancel_url }}">{{ link.link_id }}</a> / <b>Re-patch</b></p>
+<div class="page-title page-title-row">
+  <div>
+    <h1>Re-patch link <span class="mono">{{ link.link_id }}</span></h1>
+    <p class="sub">Administrators only · every change asks for a reason</p>
+  </div>
+  <a class="btn" href="{{ cancel_url }}" data-action="cancel">Cancel</a>
+</div>
+
+{% include "catalog/_form_errors.html" %}
+
+<ol class="steps" aria-label="Steps">
+  <li class="step{% if review %} step-done{% else %} step-now{% endif %}"{% if not review %} aria-current="step"{% endif %}><span class="step-num">1</span> Choose new far end</li>
+  <li class="step{% if review %} step-done{% endif %}"><span class="step-num">2</span> Reason</li>
+  <li class="step{% if review %} step-now{% endif %}"{% if review %} aria-current="step"{% endif %}><span class="step-num">3</span> Review and save</li>
+</ol>
+
+{% if not keep %}
+<section class="panel stack" aria-labelledby="keep-heading">
+  <h2 id="keep-heading" class="edit-heading">Which end stays?</h2>
+  <p class="muted">The other end moves to the new far end.</p>
+  <div class="keep-choices">
+    {% for end in ends %}<a class="btn keep-choice" href="{{ base_url }}?keep={{ end.label|urlencode }}" data-keep="{{ end.label }}">Keep <span class="mono">{{ end.label }}</span> (end {% if forloop.first %}A{% else %}B{% endif %})</a>{% endfor %}
+  </div>
+</section>
+{% else %}
+<section class="panel stack" aria-labelledby="far-heading">
+  <h2 id="far-heading" class="edit-heading"><span class="step-num">1</span> New far end for <span class="mono">{{ keep.label }}</span></h2>
+  <p class="muted">Now connected to <span class="mono">{{ moving.label }}</span>, which becomes spare.</p>
+  {% with filter_keep=keep_hidden %}{% include "catalog/_spare_filter.html" %}{% endwith %}
+  <form method="post" action="{{ base_url }}{% if picker_query %}?q={{ picker_query|urlencode }}{% endif %}" class="stack" id="repatch-form">
+    {% csrf_token %}
+    <input type="hidden" name="keep" value="{{ keep.label }}">
+    {% include "catalog/_spare_picker.html" %}
+    <h2 class="edit-heading"><span class="step-num">2</span> Reason</h2>
+    {% include "catalog/_reason_field.html" %}
+    {% if review %}
+    <section class="review" aria-labelledby="review-heading" data-review>
+      <h2 id="review-heading" class="edit-heading"><span class="step-num">3</span> Review</h2>
+      <div class="review-row review-old" data-review-old><span class="review-tag">Old</span> <span class="mono">{{ old_pair }}</span><span class="review-note">Decommissioned. {{ moving_short }} becomes spare.</span></div>
+      <div class="review-row review-new" data-review-new><span class="review-tag">New</span> <span class="mono">{{ new_pair }}</span><span class="review-note">New link ID. Labels update on both racks.</span></div>
+    </section>
+    {% endif %}
+    <div class="form-actions">
+      {% if review %}<button type="submit" class="btn btn-primary" name="action" value="save" data-action="save">Save re-patch</button>{% endif %}
+      <button type="submit" class="btn{% if not review %} btn-primary{% endif %}" name="action" value="review">Review</button>
+      <a class="btn" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

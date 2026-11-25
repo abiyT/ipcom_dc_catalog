@@ -1,10 +1,10 @@
 # S11 · Connectivity editing
 
-Status: locked
-Plan version: 1
+Status: shipped
+Plan version: 2
 Depends on: S07
 Locked: 2026-11-25 by Abiy
-Shipped: —
+Shipped: 2026-11-25 · tag slice/S11
 
 ## Goal
 
@@ -101,31 +101,32 @@ None. The forms use the existing models and services; the database rules from S0
 
 ## Steps
 
-- [ ] **1. Plain rule messages and edit services.** `apps/catalog/rules.py`:
+- [x] **1. Plain rule messages and edit services.** `apps/catalog/rules.py`:
   - `explain(exc, *, link, a, b)` gives a plain sentence for each named rule refusal, plus a generic one for anything else.
   - Services `repatch_link(link, keep, new_far)` (decommission and create in one transaction, details copied), `edit_link_details(link, **fields)` (live links only) and `set_port_status(port, condition, note)`, each needing a reason.
   - Unit tests for each message.
 
   Files: `apps/catalog/rules.py`, `apps/catalog/services.py`. Done when: QA-02 passes at service level. QA: S11-QA-02
-- [ ] **2. Spare position picker.** `spare_positions(media, *, exclude_panel=None, query="")`, in rack order with full labels, filtered by any part of the label, in a fixed number of queries; and the template partial that lists them as radio choices. Files: `apps/catalog/editing.py`, `templates/catalog/_spare_picker.html`. Done when: QA-03 passes. QA: S11-QA-03
-- [ ] **3. Re-patch form.** `/links/<id>/repatch/`:
+- [x] **2. Spare position picker.** `spare_positions(media, *, exclude_panel=None, query="")`, in rack order with full labels, filtered by any part of the label, in a fixed number of queries; and the template partial that lists them as radio choices. Files: `apps/catalog/editing.py`, `templates/catalog/_spare_picker.html`. Done when: QA-03 passes. QA: S11-QA-03
+- [x] **3. Re-patch form.** `/links/<id>/repatch/`:
   - choice of the end that stays, the picker, the reason, and a review section built from the chosen position;
   - save with plain refusals;
   - a redirect to the new link's page with a message.
 
   Files: `apps/catalog/{views,urls,editing}.py`, `templates/catalog/link_repatch.html`, `static/css/editing.css`. Done when: QA-01, QA-04 and QA-05 pass. QA: S11-QA-01, S11-QA-04, S11-QA-05
-- [ ] **4. Add link form.** `/links/new/?a=<label>`: end A, end B from the picker, status, optional details, reason, save, refusals. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/link_add.html`. Done when: QA-06 passes. QA: S11-QA-06
-- [ ] **5. Decommission form.** `/links/<id>/decommission/`: review, reason, save; only live links. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/link_decommission.html`. Done when: QA-07 passes. QA: S11-QA-07
-- [ ] **6. Edit trunk details form.** `/links/<id>/details/`: fields with validation, reason, save; the link page shows the new values. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/link_details.html`. Done when: QA-08 passes. QA: S11-QA-08
-- [ ] **7. Set port status (desktop and phone).** `/ports/<port label>/status/`: condition, note, reason; the phone version through the phone base template with 48 px controls; returns to where it was opened from. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/port_status.html`, `static/css/editing.css`. Done when: QA-09 passes. QA: S11-QA-09
-- [ ] **8. Port override form.** `/links/<id>/override/`: A port, B port, reason, the existing overrides; plain refusals; the link page's port mapping reflects it. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/link_override.html`. Done when: QA-10 passes. QA: S11-QA-10
-- [ ] **9. Ways in and viewers refused.**
+- [x] **4. Add link form.** `/links/new/?a=<label>`: end A, end B from the picker, status, optional details, reason, save, refusals. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/link_add.html`. Done when: QA-06 passes. QA: S11-QA-06
+- [x] **5. Decommission form.** `/links/<id>/decommission/`: review, reason, save; only live links. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/link_decommission.html`. Done when: QA-07 passes. QA: S11-QA-07
+- [x] **6. Edit trunk details form.** `/links/<id>/details/`: fields with validation, reason, save; the link page shows the new values. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/link_details.html`. Done when: QA-08 passes. QA: S11-QA-08
+- [x] **7. Set port status (desktop and phone).** `/ports/<port label>/status/`: condition, note, reason; the phone version through the phone base template with 48 px controls; returns to where it was opened from. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/port_status.html`, `static/css/editing.css`. Done when: QA-09 passes. QA: S11-QA-09
+- [x] **8. Port override form.** `/links/<id>/override/`: A port, B port, reason, the existing overrides; plain refusals; the link page's port mapping reflects it. Files: `apps/catalog/{views,urls}.py`, `templates/catalog/link_override.html`. Done when: QA-10 passes. QA: S11-QA-10
+- [x] **9. Ways in and viewers refused.**
   - Admin-only buttons on the link page, the position cards (elevation), the panel position blocks, the port detail and the phone position page.
   - Every edit URL returns 403 to viewers on GET and POST.
+  - (v2) The shipped S07-QA-09 check is narrowed: viewers still see none of the editing controls; administrators now see the S11 ones and still no "Cable labels" (S16).
 
-  Files: `templates/catalog/{link,_position_card,_position_block,_port_detail,phone_position}.html`. Done when: QA-11 passes. QA: S11-QA-11
-- [ ] **10. Speed.** Query count and response time for the re-patch page (picker with all 14 spare fiber positions), the re-patch save, and the add-link page. Files: `tests/slices/test_s11_editing.py`. Done when: QA-12 passes. QA: S11-QA-12
-- [ ] **11. Visual and timed check.**
+  Files: `templates/catalog/{link,_position_card,_position_block,_port_detail,phone_position}.html`, `tests/slices/test_s07_link_trace.py`, `docs/slices/S07-link-detail-and-trace.md`. Done when: QA-11 and the amended S07-QA-09 pass. QA: S11-QA-11
+- [x] **10. Speed.** Query count and response time for the re-patch page (picker with all 14 spare fiber positions), the re-patch save, and the add-link page. Files: `tests/slices/test_s11_editing.py`. Done when: QA-12 passes. QA: S11-QA-12
+- [x] **11. Visual and timed check.**
   - Compare the re-patch form with WF-11 in the browser.
   - Time a re-patch from opening the position to saving.
   - Set a port faulty on the phone page at 360 px.
@@ -183,12 +184,56 @@ Standard gates (lint, Django checks, migrations check, full test suite, image bu
 ## Approvals
 
 - 2026-11-25 v1 approved and locked by Abiy
+- 2026-11-25 v2 amendment approved by Abiy (shipped S07-QA-09 narrowed for administrators; step 9 also updates the S07 test)
 ## Amendments
 
-None yet.
+### v2 · 2026-11-25 · S07-QA-09 narrowed for administrators (approved)
+
+- **Reason:** the full suite failed on shipped S07-QA-09, which checks that the link page shows no "Edit details", "Re-patch", "Decommission", "Override" or "Cable labels" control, as `abiy.admin` as well as `tech.viewer`. That check guarded S07's scope until S11; S11 adds exactly those controls for administrators.
+- **Change:** S07-QA-09 keeps every check for `tech.viewer`. For `abiy.admin` only "Cable labels" (S16) must stay absent. The S11 controls for administrators are checked by S11-QA-11. The old S07 wording is struck through in the S07 plan, not deleted.
+- **Steps:** step 9 also updates `tests/slices/test_s07_link_trace.py` and the S07 plan row. No step added.
+- **QA points:** S11 QA points unchanged. S07-QA-09 amended as above.
+- **Data:** none. **Effect on work done:** none; steps 1–10 stay done.
 
 ## Out-of-plan findings
 
+- 2026-11-25 · Shipped S07-QA-09 refuses the S11 controls for administrators too (see amendment v2, approved).
+- 2026-11-25 · Static files keep the same names between versions, so a browser can keep using an old style sheet after an update until a hard reload (seen with `phone.css` during the step 11 check). For S15 (server setup): hashed static file names (`ManifestStaticFilesStorage`) or cache headers, so users get new styles at once.
+
 ## Work log
 
+- 2026-11-25 · started
+- 2026-11-25 · step 1 · `rules.py`: `check_new_link` refuses same position, same panel, wrong media (checked before occupied), trunk type and occupied with plain sentences, before saving, so a refused save uses up no link ID; `explain` maps each named database rule to the same sentences; services `repatch_link` (one transaction; kept end stays on its side; status and trunk details copied, overrides not), `add_link`, `edit_link_details`; port status reuses the S02 service `set_port_condition` · `apps/catalog/{rules,services}.py`
+- 2026-11-25 · step 2 · `spare_positions(media, exclude_panel_id, query)` in rack order with full labels, filtered by any part of the label, in one query; `_spare_picker.html` (radio rows marked "Spare", dashed) and `_spare_filter.html` (GET form outside the POST form, works without script) · `apps/catalog/editing.py`, `templates/catalog/_spare_picker.html`, `_spare_filter.html`
+- 2026-11-25 · step 3 · `/links/<id>/repatch/`: choice of the end that stays (or `?keep=` from a position), new far end from the picker, reason, review (Old/New with what happens), "Save re-patch", plain 400 refusals, redirect to the new link with "Re-patched: … decommissioned, … created"; shared partials `_form_errors.html` (role=alert), `_reason_field.html`, `_details_fields.html`; `editing.css` · `apps/catalog/{editing,urls}.py`, `templates/catalog/link_repatch.html`, `static/css/editing.css`
+- 2026-11-25 · step 4 · `/links/new/?a=<label>`: end B from the picker, status active or planned, optional trunk details, reason · `templates/catalog/link_add.html`
+- 2026-11-25 · step 5 · `/links/<id>/decommission/`: what happens, reason, save; live links only (404 otherwise) · `templates/catalog/link_decommission.html`
+- 2026-11-25 · step 6 · `/links/<id>/details/`: cable ID ≤ 50, length 0.1–9,999.9 with one decimal, polarity ≤ 30, install date not in the future, note, reason · `templates/catalog/link_details.html`
+- 2026-11-25 · step 7 · `/ports/<port label>/status/`: Normal (stored as `ok`), Faulty, Reserved, note, reason; `?from=phone` uses the phone base with 48 px controls and returns to the phone position page, otherwise the panel page with the port selected · `templates/catalog/port_status.html`
+- 2026-11-25 · step 8 · `/links/<id>/override/`: existing overrides, A and B port selects, reason, plain refusals from `explain` · `templates/catalog/link_override.html`
+- 2026-11-25 · step 9 · admin-only buttons: link page (Re-patch, Edit details, Override a port, Decommission), elevation card ("Edit link" / "Add link"), panel position block, port detail ("Set port status"), phone position page ("Edit link" / "Add link", ports open the phone status form); every edit view behind `admin_required` (403 for viewers on GET and POST) · `templates/catalog/{link,_position_card,_position_block,_port_detail,phone_position}.html`, `static/css/{elevation,phone}.css`
+- 2026-11-25 · step 10 · speed test (≤ 25 queries, < 1 s) for the re-patch page with the full picker, add-link page, port status page and the re-patch save · `tests/slices/test_s11_editing.py`
+- 2026-11-25 · tests: link numbers are read from `catalog_link_number_seq` before each change, because sequences are not rolled back with a test; on a fresh run the first new link is L0378, as the plan says. Run 1: 30 of 36 passed; one real bug (the new link of a re-patch took the old link's status after it was decommissioned) and five test mistakes, fixed. Run 3: S11 36 of 36; full suite 189 of 190, the failure being S07-QA-09 (amendment v2)
+- 2026-11-25 · step 11 · browser check on the development database as `demo.admin`: search P03-IT07 → elevation → "Edit link" on FPP41-01 → filter "P03" → NT01-FPP30-04 → reason → review → save took 29.5 s; the link page showed "Re-patched: L0298 decommissioned, L0378 created."; NT01 FPP30-04 shows "IT07 · FPP41-01", IT07 FPP41-01 shows "NT01 · FPP30-04", FPP36-01 shows Spare. At 360 px, P07 tapped on the phone position page, set Faulty with a note and reason: controls 48 px, no overflow, back on the phone page with "FPP41-01-P07 set to faulty." and ×. Keyboard: every control in the re-patch form reached with the focus ring; refusals in a `role="alert"` box. Fixed from the check: the picker filter is kept on review (form action carries `?q=`), the current step is marked correctly (`aria-current="step"`), and refusals stack one per line · `templates/catalog/{link_repatch,link_add}.html`, `static/css/editing.css`. The development database now has L0298 decommissioned, L0378 (IT07 FPP41-01 ↔ NT01 FPP30-04) and P07 faulty
+- 2026-11-25 · run 4: ruff clean; S07 and S11 points 46 of 46 (S11 36 of 36, S07-QA-09 as amended). Run 3 had the Django check, migrations check and full suite (189 of 190, the one failure being S07-QA-09, now amended)
+- 2026-11-25 · ready
+
 ## QA record
+
+### QA run 2026-11-25 (plan v2) · PASSED
+
+| ID | Type | Result | Note |
+| --- | --- | --- | --- |
+| G0 | gate | pass | origin/main has no new commits (S10 and the S11 lock are on GitHub) |
+| G1 | gate | pass | only S11 files changed (plus the S07 test and plan row, amendment v2); secrets check empty; unpushed: plan(S11): amend v2 |
+| G2 | gate | pass | ruff check and format clean (114 files) |
+| G3 | gate | pass | no issues |
+| G4 | gate | pass | no changes detected; no migrations in this slice |
+| G5 | gate | pass | 190 passed in 8 min 3 s |
+| G6 | gate | pass | dev and prod images built |
+| Smoke | gate | pass | "Smoke check passed."; editing.css served, and phone.css and elevation.css carry the S11 styles |
+| S11-QA-01 to QA-12 | auto | pass | 36 passed in 8 s |
+| S11-QA-13 | manual | pass | checked by Claude on the shipped build as `demo.admin` (Abiy asked Claude to check): search P03-IT07 → elevation → "Edit link" on FPP41-01 (L0378) → filter "P04" → DC01-P04-NT01-FPP30-04 → reason → Review (three parts, spare fiber positions only, Old/New review saying what happens) → "Save re-patch" in 29.6 s; "Re-patched: L0378 decommissioned, L0379 created."; IT07 FPP41-01 shows "P04-NT01 · FPP30-04", P04-NT01 FPP30-04 shows "P03-IT07 · FPP41-01", P03-NT01 FPP30-04 shows Spare. |
+| S11-QA-14 | manual | pass | checked by Claude (Abiy asked Claude to check): at 360 px, P08 tapped on `/r/31/FPP41-01/`, set Faulty with a note and reason; every control 48 px (note 60 px), no sideways scroll; back on the phone page with "FPP41-01-P08 set to faulty." and × on P08. Tab only through the re-patch form: skip link, top bar, crumbs, Cancel, filter, Filter, the picker, reason, Review, Cancel, each with the blue focus ring; submitting empty with Enter shows both refusals, one per line, in the `role="alert"` box. |
+
+No waivers. The development database now has L0298 and L0378 decommissioned, L0379 (IT07 FPP41-01 ↔ P04-NT01 FPP30-04), and P07 and P08 on IT07 FPP41-01 faulty.

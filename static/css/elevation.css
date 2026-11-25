@@ -450,3 +450,9 @@ a.card-main:hover .card-link {
   border-top: 1px solid var(--rule);
   font-weight: 600;
 }
+
+/* S11: administrators edit a position from its card */
+.card-edit {
+  align-self: flex-start;
+  font-size: 12px;
+}

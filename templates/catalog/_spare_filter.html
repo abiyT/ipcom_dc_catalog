@@ -1,0 +1,6 @@
+<form class="pick-filter" method="get" action="{{ base_url }}" role="search" aria-label="Filter spare positions">
+  {% for name, value in filter_keep %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <label class="visually-hidden" for="id_q">Filter spare positions</label>
+  <input id="id_q" name="q" type="search" value="{{ picker_query }}" placeholder="⌕ Filter spare positions, e.g. P03 or TR01" autocomplete="off">
+  <button type="submit" class="btn">Filter</button>
+</form>

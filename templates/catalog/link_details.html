@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Trunk details {{ link.link_id }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/editing.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Links / <a href="{{ cancel_url }}">{{ link.link_id }}</a> / <b>Trunk details</b></p>
+<div class="page-title">
+  <h1>Trunk details · <span class="mono">{{ link.link_id }}</span></h1>
+  <p class="sub">{{ link.get_media_display }} · <span class="mono">{{ link.trunk_type }}</span> · every change asks for a reason</p>
+</div>
+{% include "catalog/_form_errors.html" %}
+<section class="panel">
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {% include "catalog/_details_fields.html" %}
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-action="save">Save details</button>
+      <a class="btn" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

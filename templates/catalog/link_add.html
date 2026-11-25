@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Add link{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/editing.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Links / <b>Add link</b></p>
+<div class="page-title">
+  <h1>Add link{% if a %} from <span class="mono">{{ a.label }}</span>{% endif %}</h1>
+  <p class="sub">Between two spare positions of the same media · every change asks for a reason</p>
+</div>
+
+{% include "catalog/_form_errors.html" %}
+
+{% if a %}
+<section class="panel stack" aria-labelledby="b-heading">
+  <h2 id="b-heading" class="edit-heading">Other end</h2>
+  {% with filter_keep=a_hidden %}{% include "catalog/_spare_filter.html" %}{% endwith %}
+  <form method="post" action="{{ base_url }}{% if picker_query %}?q={{ picker_query|urlencode }}{% endif %}" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="a" value="{{ a.label }}">
+    {% include "catalog/_spare_picker.html" %}
+    <fieldset class="qr-fieldset edit-choices">
+      <legend>Status</legend>
+      <label class="edit-choice"><input type="radio" name="status" value="active"{% if status != "planned" %} checked{% endif %}> Active (installed)</label>
+      <label class="edit-choice"><input type="radio" name="status" value="planned"{% if status == "planned" %} checked{% endif %}> Planned</label>
+    </fieldset>
+    {% include "catalog/_details_fields.html" with values=details %}
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-action="save">Add link</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -332,3 +332,62 @@ def set_qr_address(value: str) -> CatalogSetting:
         setting.qr_base_url = address
         setting.save(update_fields=["qr_base_url"])
     return setting
+
+
+# ---------------------------------------------------------------- connectivity editing (S11)
+
+LINK_DETAILS = ("cable_id", "length_m", "polarity", "install_date", "note")
+
+
+def _require_live(link: Link) -> None:
+    if link.status not in Link.LIVE_STATUSES:
+        raise ValueError(f"{link.link_id} is decommissioned; only planned and active links change.")
+
+
+@transaction.atomic
+def repatch_link(link: Link, keep: TrunkPosition, new_far: TrunkPosition) -> Link:
+    """Keep one end, move the other: decommission `link`, create the new link (S11 A1–A3).
+
+    The new link keeps the old one's media, trunk type, status and trunk details; port
+    overrides stay with the old link. The kept end stays on its side (A or B).
+    """
+    from . import rules
+
+    _require_reason()
+    _require_live(link)
+    if keep.endpoint_id not in (link.end_a_id, link.end_b_id):
+        raise rules.RuleError(f"{keep.label} is not an end of {link.link_id}.")
+    rules.check_new_link(keep, new_far, link.media, link.trunk_type, ignore=link)
+    keep_is_a = link.end_a_id == keep.endpoint_id
+    details = {name: getattr(link, name) for name in LINK_DETAILS}
+    status = link.status  # read before the old link is decommissioned
+    decommission_link(link)
+    end_a, end_b = (keep, new_far) if keep_is_a else (new_far, keep)
+    return create_link(
+        end_a, end_b, media=link.media, trunk_type=link.trunk_type, status=status, **details
+    )
+
+
+def add_link(a: TrunkPosition, b: TrunkPosition, *, status: str, **details) -> Link:
+    """A new link between two spare positions of the same media, after the rule checks."""
+    from . import rules
+
+    _require_reason()
+    media = a.panel.media
+    rules.check_new_link(a, b, media, MEDIA_TRUNK[media])
+    return create_link(a, b, media=media, status=status, **details)
+
+
+def edit_link_details(link: Link, **details) -> Link:
+    """Change cable ID, length, polarity, install date or note of a live link."""
+    _require_reason()
+    _require_live(link)
+    unknown = set(details) - set(LINK_DETAILS)
+    if unknown:
+        raise ValueError(f"Not a trunk detail: {', '.join(sorted(unknown))}")
+    changed = [name for name, value in details.items() if getattr(link, name) != value]
+    for name in changed:
+        setattr(link, name, details[name])
+    if changed:
+        link.save(update_fields=changed)
+    return link

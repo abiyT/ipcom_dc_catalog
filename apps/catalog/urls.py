@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import editing, views
 
 app_name = "catalog"
 
@@ -10,7 +10,13 @@ urlpatterns = [
     path("racks/", views.racks, name="racks"),
     path("racks/<int:pk>/", views.rack, name="rack"),
     path("panels/<int:pk>/", views.panel, name="panel"),
+    path("links/new/", editing.link_add, name="link_add"),
     path("links/<str:link_id>/", views.link, name="link"),
+    path("links/<str:link_id>/repatch/", editing.link_repatch, name="link_repatch"),
+    path("links/<str:link_id>/decommission/", editing.link_decommission, name="link_decommission"),
+    path("links/<str:link_id>/details/", editing.link_details, name="link_details"),
+    path("links/<str:link_id>/override/", editing.link_override, name="link_override"),
+    path("ports/<str:label>/status/", editing.port_status, name="port_status"),
     path("trace/", views.trace_page, name="trace"),
     path("search/", views.search_page, name="search"),
     path("search/suggest/", views.search_suggest, name="search_suggest"),

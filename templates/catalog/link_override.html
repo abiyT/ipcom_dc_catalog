@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Override a port · {{ link.link_id }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/editing.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Links / <a href="{{ cancel_url }}">{{ link.link_id }}</a> / <b>Override a port</b></p>
+<div class="page-title">
+  <h1>Override a port · <span class="mono">{{ link.link_id }}</span></h1>
+  <p class="sub">Normally port n at end A meets port n at end B. An override connects one A port to a different B port, for example around a damaged core.</p>
+</div>
+{% include "catalog/_form_errors.html" %}
+<section class="panel stack" aria-labelledby="existing-heading">
+  <h2 id="existing-heading" class="edit-heading">Overrides on this link</h2>
+  {% if overrides %}
+  <ul class="edit-list">{% for o in overrides %}<li class="mono" data-override="A-P{{ o.a_port|stringformat:'02d' }}">A-P{{ o.a_port|stringformat:"02d" }} → B-P{{ o.b_port|stringformat:"02d" }} <span class="muted">· {{ o.reason }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted">None: every port meets the same number at the other end.</p>{% endif %}
+</section>
+<section class="panel">
+  <form method="post" class="stack">
+    {% csrf_token %}
+    <div class="edit-grid">
+      <div class="field"><label for="id_a_port">End A port <span class="muted mono">{% for end in ends %}{% if forloop.first %}{{ end.label }}{% endif %}{% endfor %}</span></label>
+        <select id="id_a_port" name="a_port">{% for n in ports %}<option value="{{ n }}"{% if n == a_port %} selected{% endif %}>P{{ n|stringformat:"02d" }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="id_b_port">End B port <span class="muted mono">{% for end in ends %}{% if forloop.last %}{{ end.label }}{% endif %}{% endfor %}</span></label>
+        <select id="id_b_port" name="b_port">{% for n in ports %}<option value="{{ n }}"{% if n == b_port %} selected{% endif %}>P{{ n|stringformat:"02d" }}</option>{% endfor %}</select></div>
+    </div>
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-action="save">Add override</button>
+      <a class="btn" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

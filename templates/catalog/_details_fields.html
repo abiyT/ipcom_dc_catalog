@@ -1,0 +1,7 @@
+<div class="edit-grid">
+  <div class="field"><label for="id_cable_id">Cable ID</label><input id="id_cable_id" name="cable_id" type="text" maxlength="50" value="{{ values.cable_id|default_if_none:'' }}"></div>
+  <div class="field"><label for="id_length_m">Length (m)</label><input id="id_length_m" name="length_m" type="text" inputmode="decimal" value="{{ values.length_m|default_if_none:'' }}" aria-describedby="length-help"><p class="field-help" id="length-help">0.1 to 9,999.9</p></div>
+  <div class="field"><label for="id_polarity">MPO polarity method</label><input id="id_polarity" name="polarity" type="text" maxlength="30" value="{{ values.polarity|default_if_none:'' }}" placeholder="e.g. Method B"></div>
+  <div class="field"><label for="id_install_date">Install date</label><input id="id_install_date" name="install_date" type="date" max="{{ today }}" value="{% if values.install_date %}{{ values.install_date|stringformat:'s' }}{% endif %}"></div>
+</div>
+<div class="field"><label for="id_note">Note</label><textarea id="id_note" name="note" rows="2">{{ values.note|default_if_none:'' }}</textarea></div>

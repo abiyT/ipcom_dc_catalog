@@ -18,6 +18,7 @@
   {% else %}
   <span class="card-spare">Spare</span>
   {% endif %}
+  {% if user.is_administrator %}{% if card.link %}<a class="card-edit" href="{% url 'catalog:link_repatch' card.link.link_id %}?keep={{ card.label|urlencode }}" data-action="edit-link" aria-label="Edit link {{ card.link.link_id }} from {{ card.short_label }}">Edit link</a>{% else %}<a class="card-edit" href="{% url 'catalog:link_add' %}?a={{ card.label|urlencode }}" data-action="add-link" aria-label="Add a link from {{ card.short_label }}">Add link</a>{% endif %}{% endif %}
   {% if card.state == "planned" or card.highlighted %}
   <span class="card-tags">{% if card.state == "planned" %}<span class="card-tag">Planned</span>{% endif %}{% if card.highlighted %}<span class="card-tag card-tag-highlight">Highlighted</span>{% endif %}</span>
   {% endif %}

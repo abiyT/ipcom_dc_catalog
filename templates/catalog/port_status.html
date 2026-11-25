@@ -1,0 +1,32 @@
+{% extends base %}
+{% load static %}
+
+{% block title %}Port status {{ port.label }}{% endblock %}
+{% block head %}{% if phone %}<link rel="stylesheet" href="{% static 'css/phone.css' %}">{% endif %}<link rel="stylesheet" href="{% static 'css/editing.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{{ back }}">{{ port.position.label }}</a> / <b>P{{ port.number|stringformat:"02d" }}</b></p>
+<div class="page-title">
+  <h1>Port status · <span class="mono">{{ port.short_label }}</span></h1>
+  <p class="sub mono">{{ port.label }}</p>
+</div>
+{% include "catalog/_form_errors.html" %}
+<section class="panel">
+  <form method="post" class="stack{% if phone %} edit-touch{% endif %}">
+    {% csrf_token %}
+    {% if phone %}<input type="hidden" name="from" value="phone">{% endif %}
+    <fieldset class="edit-choices edit-choices-stack">
+      <legend>Status</legend>
+      {% for value, label, help in conditions %}
+      <label class="edit-choice" data-condition="{{ value }}"><input type="radio" name="condition" value="{{ value }}"{% if value == condition %} checked{% endif %}> <span><b>{{ label }}</b> <span class="muted">· {{ help }}</span></span></label>
+      {% endfor %}
+    </fieldset>
+    <div class="field"><label for="id_note">Note</label><textarea id="id_note" name="note" rows="2">{{ note }}</textarea></div>
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-action="save">Save</button>
+      <a class="btn" href="{{ back }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

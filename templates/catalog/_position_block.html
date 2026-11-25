@@ -15,5 +15,6 @@
   <p class="block-spare-text muted">No link on this position.</p>
   {% endif %}
   {% include "catalog/_port_grid.html" %}
-  {% if block.link %}<div class="block-actions"><a class="btn btn-small" href="{{ block.open_url }}">Open link</a> <a class="btn btn-small" href="{{ block.trace_url }}">Trace</a></div>{% endif %}
+  {% if block.link %}<div class="block-actions"><a class="btn btn-small" href="{{ block.open_url }}">Open link</a> <a class="btn btn-small" href="{{ block.trace_url }}">Trace</a>{% if user.is_administrator %} <a class="btn btn-small" href="{% url 'catalog:link_repatch' block.link.link_id %}?keep={{ block.label|urlencode }}" data-action="edit-link">Edit link</a>{% endif %}</div>
+  {% elif user.is_administrator %}<div class="block-actions"><a class="btn btn-small" href="{% url 'catalog:link_add' %}?a={{ block.label|urlencode }}" data-action="add-link">Add link</a></div>{% endif %}
 </section>

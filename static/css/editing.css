@@ -1,0 +1,271 @@
+/*
+  Connectivity editing forms (S11, WF-11). Spare positions are marked with the word "Spare"
+  and a dashed outline; old and new pairs in the review are labelled "Old" and "New", not
+  only coloured. Touch forms (opened from a phone page) use 48 px controls.
+*/
+
+textarea,
+input[type="number"],
+input[type="date"] {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+textarea:focus-visible,
+input[type="date"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Each refusal on its own line, inside the announced alert box. */
+.form-error[data-errors] {
+  display: block;
+}
+
+.form-error[data-errors] p {
+  margin: 2px 0;
+}
+
+.edit-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+}
+
+.edit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 16px;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------ steps */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step-now {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.step-done {
+  color: var(--ink);
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  font-size: 12px;
+}
+
+.step-now .step-num {
+  border-color: var(--action);
+  background: var(--action);
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------ keep choice */
+.keep-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------ spare picker */
+.pick-filter {
+  display: flex;
+  gap: 8px;
+}
+
+.pick-filter input {
+  flex: 1;
+}
+
+.pick {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pick legend {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pick-list {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.pick-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+}
+
+.pick-row:last-child {
+  border-bottom: 0;
+}
+
+.pick-row:hover,
+.pick-row:has(input:checked) {
+  background: var(--raised);
+}
+
+.pick-trunk {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pick-spare {
+  padding: 0 8px;
+  border: 1px dashed var(--spare);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pick-none {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ review */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-left-width: 4px;
+  border-radius: 6px;
+}
+
+.review-old {
+  border-left-color: var(--muted);
+}
+
+.review-old .mono {
+  text-decoration: line-through;
+}
+
+.review-new {
+  border-left-color: var(--action);
+}
+
+.review-tag {
+  min-width: 3ch;
+  font-weight: 700;
+}
+
+.review-note {
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ choices */
+.edit-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.edit-choices legend {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.edit-choices-stack {
+  flex-direction: column;
+}
+
+.edit-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.edit-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* Opened from a phone page: 48 px controls (design: touch). */
+.edit-touch .edit-choice,
+.edit-touch input[type="text"],
+.edit-touch textarea,
+.edit-touch .btn {
+  min-height: 48px;
+}
+
+.edit-touch .form-actions .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* ------------------------------------------------------------------ admin buttons on other pages */
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-tag {
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

@@ -1,0 +1,20 @@
+{% comment %}Spare positions of one media (WF-11 note 2): only these can be picked, so occupied or mismatched ends cannot be chosen.{% endcomment %}
+<fieldset class="pick" data-picker="{{ picker_media }}">
+  <legend>Showing spare {{ picker_media }} positions only{% if picker_query %} · {{ picker_options|length }} of {{ picker_total }} match "{{ picker_query }}"{% else %} · {{ picker_total }} on site{% endif %}</legend>
+  {% if picker_options %}
+  <div class="pick-list" role="radiogroup">
+    {% for option in picker_options %}
+    <label class="pick-row" data-spare-option="{{ option.label }}">
+      <input type="radio" name="{{ picker_name }}" value="{{ option.label }}"{% if option.label == picker_chosen %} checked{% endif %}>
+      <span class="mono pick-label">{{ option.label }}</span>
+      <span class="mono pick-trunk">{{ option.trunk }}</span>
+      <span class="pick-spare">Spare</span>
+    </label>
+    {% endfor %}
+  </div>
+  {% elif picker_total %}
+  <p class="pick-none">No spare {{ picker_media }} position matches "{{ picker_query }}".</p>
+  {% else %}
+  <p class="pick-none">No spare {{ picker_media }} positions on site.</p>
+  {% endif %}
+</fieldset>

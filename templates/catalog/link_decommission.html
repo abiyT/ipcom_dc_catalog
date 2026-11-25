@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Decommission {{ link.link_id }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/editing.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Links / <a href="{{ cancel_url }}">{{ link.link_id }}</a> / <b>Decommission</b></p>
+<div class="page-title">
+  <h1>Decommission link <span class="mono">{{ link.link_id }}</span></h1>
+  <p class="sub">The link stays in the change history; both positions become spare</p>
+</div>
+{% include "catalog/_form_errors.html" %}
+<section class="panel stack" aria-labelledby="review-heading">
+  <h2 id="review-heading" class="edit-heading">What happens</h2>
+  <div class="review-row review-old" data-review-old><span class="review-tag">Old</span> <span class="mono">{% for end in ends %}{{ end.label }}{% if forloop.first %} ↔ {% endif %}{% endfor %}</span><span class="review-note">Decommissioned. Both positions become spare.</span></div>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger" data-action="save">Decommission {{ link.link_id }}</button>
+      <a class="btn" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

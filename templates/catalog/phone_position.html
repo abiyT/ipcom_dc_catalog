@@ -16,8 +16,10 @@
     <div class="phone-fact"><dt>Link</dt><dd><a class="mono" href="{{ pos.open_url }}" data-link-id>{{ pos.link.link_id }}</a> · {{ pos.link.get_status_display|lower }}</dd></div>
   </dl>
   <p class="phone-actions"><a class="btn btn-block" href="{{ pos.trace_url }}" data-trace>Trace</a></p>
+  {% if user.is_administrator %}<p class="phone-actions"><a class="btn btn-block" href="{% url 'catalog:link_repatch' pos.link.link_id %}?keep={{ pos.label|urlencode }}" data-action="edit-link">Edit link <span class="admin-tag">Admin</span></a></p>{% endif %}
   {% else %}
   <p class="phone-spare-text"><span class="phone-spare">Spare</span> · No link on this position.</p>
+  {% if user.is_administrator %}<p class="phone-actions"><a class="btn btn-block" href="{% url 'catalog:link_add' %}?a={{ pos.label|urlencode }}" data-action="add-link">Add link <span class="admin-tag">Admin</span></a></p>{% endif %}
   {% endif %}
 </section>
 
@@ -25,9 +27,10 @@
   <h2 id="ports-heading" class="phone-section-head">Ports <span class="muted">{{ pos.ports|length }} × {% if pos.media == "fiber" %}LC duplex{% else %}RJ45{% endif %}</span></h2>
   <ol class="phone-ports">
     {% for cell in pos.ports %}
-    <li class="pport pport-{{ cell.css }} pport-{{ pos.media }}" data-port="{{ cell.short_label }}" data-status="{{ cell.status }}"><span class="mono">{{ cell.number }}</span>{% if cell.status == "faulty" %}<span class="pport-mark" aria-hidden="true">×</span>{% endif %}<span class="visually-hidden">, {{ cell.status_text|lower }}</span></li>
+    <li class="pport pport-{{ cell.css }} pport-{{ pos.media }}" data-port="{{ cell.short_label }}" data-status="{{ cell.status }}">{% if user.is_administrator %}<a class="pport-link" href="{% url 'catalog:port_status' pos.label|add:'-'|add:cell.number %}?from=phone" data-action="port-status" aria-label="{{ cell.number }}, {{ cell.status_text|lower }}: set port status">{% endif %}<span class="mono">{{ cell.number }}</span>{% if cell.status == "faulty" %}<span class="pport-mark" aria-hidden="true">×</span>{% endif %}<span class="visually-hidden">, {{ cell.status_text|lower }}</span>{% if user.is_administrator %}</a>{% endif %}</li>
     {% endfor %}
   </ol>
+  {% if user.is_administrator %}<p class="muted phone-hint">Tap a port to set its status <span class="admin-tag">Admin</span></p>{% endif %}
   <ul class="legend phone-legend" aria-label="Port status">
     <li><span class="pport-swatch pport-in-use pport-{{ pos.media }}" aria-hidden="true"></span>In use</li>
     <li><span class="pport-swatch pport-free" aria-hidden="true"></span>Free</li>

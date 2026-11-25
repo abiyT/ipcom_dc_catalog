@@ -12,7 +12,15 @@
     <h1>Link <span class="mono">{{ link.link_id }}</span></h1>
     <p class="sub link-status link-{{ link.media }}">{{ page.media_text }} trunk · <span class="mono">{{ link.trunk_type }}</span> · <span class="status-{{ link.status }}">{{ link.get_status_display }}</span></p>
   </div>
-  {% if trace_url and link.status != "decommissioned" %}<a class="btn" href="{{ trace_url }}">Trace</a>{% endif %}
+  <div class="page-actions">
+    {% if trace_url and link.status != "decommissioned" %}<a class="btn" href="{{ trace_url }}">Trace</a>{% endif %}
+    {% if user.is_administrator and link.status != "decommissioned" %}
+    <a class="btn" href="{% url 'catalog:link_repatch' link.link_id %}" data-action="repatch">Re-patch</a>
+    <a class="btn" href="{% url 'catalog:link_details' link.link_id %}" data-action="details">Edit details</a>
+    <a class="btn" href="{% url 'catalog:link_override' link.link_id %}" data-action="override">Override a port</a>
+    <a class="btn btn-danger" href="{% url 'catalog:link_decommission' link.link_id %}" data-action="decommission">Decommission</a>
+    {% endif %}
+  </div>
 </div>
 
 <div class="link-layout">

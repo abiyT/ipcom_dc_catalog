@@ -11,5 +11,5 @@
     <div class="fact"><dt>Far-end port</dt><dd>{% if selected.far_label %}<a class="mono" href="{{ selected.far_url }}">{{ selected.far_label }}</a>{% elif not selected_block.link %}No far end: spare position{% else %}No far end: its partner port is used by a port override{% endif %}</dd></div>
     {% if selected_block.link %}<div class="fact"><dt>Link</dt><dd class="mono">{{ selected_block.link.link_id }}</dd></div>{% endif %}
   </dl>
-  {% if selected_trace_url %}<p class="block-actions"><a class="btn btn-small" href="{{ selected_trace_url }}">Trace this port</a></p>{% endif %}
+  {% if selected_trace_url or user.is_administrator %}<p class="block-actions">{% if selected_trace_url %}<a class="btn btn-small" href="{{ selected_trace_url }}">Trace this port</a>{% endif %}{% if user.is_administrator %} <a class="btn btn-small" href="{% url 'catalog:port_status' selected_block.label|add:'-'|add:selected.number %}" data-action="port-status">Set port status</a>{% endif %}</p>{% endif %}
 </section>
