@@ -417,3 +417,27 @@ class RackTemplateSlot(NeverDeleted):
 
     def __str__(self) -> str:
         return f"{self.template.code} U{self.u_position}"
+
+
+# ---------------------------------------------------------------- app settings (S10 amendment v2)
+
+
+class CatalogSetting(NeverDeleted):
+    """Settings an administrator changes in the app, with a reason and history. One row (id 1).
+
+    `qr_base_url` is the address printed in every rack QR code, for example
+    http://192.168.1.20:8080 or https://dccatalog.example. Blank: `CATALOG_PUBLIC_URL`, then
+    the address of the current page, is used (see qr.py).
+    """
+
+    qr_base_url = models.CharField("QR code address", max_length=200, blank=True)
+
+    history = CatalogHistory()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(id=1), name="catalog_setting_single_row"),
+        ]
+
+    def __str__(self) -> str:
+        return "Catalog settings"

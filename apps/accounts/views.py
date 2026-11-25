@@ -1,9 +1,10 @@
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import get_object_or_404, redirect, render, resolve_url
+from django.urls import Resolver404, resolve
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
@@ -34,6 +35,25 @@ def _failure_message(attempts_left: int) -> str:
         f"Wrong username or password. {attempts_left} {word} left before the account locks "
         f"for {services.LOCK_MINUTES} minutes."
     )
+
+
+PHONE_PAGES = ("phone_rack", "phone_position")
+
+
+def _opening_rack(next_url: str) -> str:
+    """The rack label when sign-in leads to a rack's QR page (S10, WF-16 note 2), else ""."""
+    if not next_url:
+        return ""
+    try:
+        match = resolve(urlsplit(next_url).path)
+    except Resolver404:
+        return ""
+    if match.app_name != "catalog" or match.url_name not in PHONE_PAGES:
+        return ""
+    from apps.catalog.models import Rack
+
+    rack = Rack.objects.select_related("room__site").filter(pk=match.kwargs.get("pk")).first()
+    return rack.label if rack is not None else ""
 
 
 # ---------------------------------------------------------------- sign-in and passwords
@@ -74,7 +94,9 @@ def sign_in(request):
         error = "Enter your username and password."
 
     return render(
-        request, "accounts/sign_in.html", {"form": form, "error": error, "next": next_url}
+        request,
+        "accounts/sign_in.html",
+        {"form": form, "error": error, "next": next_url, "rack_label": _opening_rack(next_url)},
     )
 
 

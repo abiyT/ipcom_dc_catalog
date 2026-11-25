@@ -9,6 +9,9 @@ services:
       target: dev
     environment:
       DJANGO_DEBUG: "1"
+      # Development only (S10 v2): accept the PC's current Wi-Fi address, so a phone can open
+      # QR codes without editing .env. The server keeps an explicit DJANGO_ALLOWED_HOSTS list.
+      DJANGO_ALLOWED_HOSTS: "*"
     volumes:
       - .:/app
       - static:/app/staticfiles

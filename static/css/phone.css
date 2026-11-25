@@ -1,0 +1,370 @@
+/*
+  Phone rack and position pages (S10, WF-16). Body 16 px, touch targets at least 48 px, usable
+  at 360 px wide. Media are written on every panel; spare is the word "Spare" and a dashed
+  outline; faulty ports carry ×, reserved ports a hatch, and each status is in the text.
+*/
+
+.page-phone {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 12px 28px;
+  font-size: 16px;
+  gap: 14px;
+}
+
+.phone-bar {
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 6px 12px;
+}
+
+.phone-bar .account {
+  margin-left: 0;
+}
+
+.phone-bar-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  margin-left: auto;
+  color: var(--ink);
+  font-size: 22px;
+  text-decoration: none;
+}
+
+.page-phone .crumbs {
+  font-size: 14px;
+}
+
+.page-phone .crumbs a {
+  display: inline-block;
+  padding: 10px 0;
+}
+
+.phone-title h1 {
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.phone-title .sub {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.phone-media .toggle-option,
+.page-phone .btn,
+.page-phone select {
+  min-height: 48px;
+}
+
+.phone-media {
+  display: flex;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.phone-media .toggle-option {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid var(--rule);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.phone-media .toggle-option:last-child {
+  border-right: 0;
+}
+
+.phone-media .toggle-option[aria-current="true"] {
+  background: var(--raised);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ jump */
+.phone-jump label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.phone-jump-row {
+  display: flex;
+  gap: 8px;
+}
+
+.phone-jump-row select {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+
+/* ------------------------------------------------------------------ panels */
+.phone-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phone-panel {
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  scroll-margin-top: 8px;
+}
+
+.phone-panel-fiber {
+  border-left-color: var(--fiber);
+}
+
+.phone-panel-copper {
+  border-left-color: var(--copper);
+}
+
+.phone-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 16px;
+}
+
+summary.phone-panel-head {
+  cursor: pointer;
+  list-style: none;
+}
+
+summary.phone-panel-head::-webkit-details-marker {
+  display: none;
+}
+
+summary.phone-panel-head::after {
+  content: "›";
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 20px;
+  transition: transform 0.15s;
+}
+
+details[open] > summary.phone-panel-head::after {
+  transform: rotate(90deg);
+}
+
+.phone-u {
+  min-width: 3ch;
+  color: var(--muted);
+}
+
+.phone-code {
+  font-weight: 700;
+}
+
+.phone-media-tag {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.phone-used {
+  margin-left: auto;
+}
+
+.phone-positions {
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+}
+
+.phone-pos {
+  display: grid;
+  grid-template-columns: 2.5ch 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.phone-pos:hover {
+  background: var(--raised);
+}
+
+.phone-pos-num {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.phone-pos-far {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pos-fiber .phone-pos-far > .mono:first-child {
+  color: var(--fiber-text);
+}
+
+.pos-copper .phone-pos-far > .mono:first-child {
+  color: var(--copper-text);
+}
+
+.phone-pos-link {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.phone-pos-go {
+  color: var(--muted);
+  font-size: 22px;
+}
+
+.phone-spare {
+  align-self: flex-start;
+  padding: 0 10px;
+  border: 1px dashed var(--spare);
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+.phone-none {
+  padding: 12px;
+  color: var(--muted);
+}
+
+.phone-more {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------ position page */
+.phone-facts dl {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.phone-fact dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.phone-fact dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.phone-fact a {
+  display: inline-block;
+  padding: 6px 0;
+}
+
+.phone-actions {
+  margin: 0;
+}
+
+.phone-spare-text {
+  margin: 0;
+}
+
+.phone-section-head {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.phone-ports {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.pport,
+.pport-swatch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border: 2px solid var(--rule);
+  border-radius: 6px;
+}
+
+.pport-in-use.pport-fiber {
+  border-color: var(--fiber);
+  background: var(--fiber-tint);
+}
+
+.pport-in-use.pport-copper {
+  border-color: var(--copper);
+  background: var(--copper-tint);
+}
+
+.pport-free {
+  border-style: dashed;
+  border-color: var(--spare);
+}
+
+.pport-faulty {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.pport-mark {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  font-weight: 700;
+}
+
+.pport-reserved {
+  border-color: var(--reserved);
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--reserved) 35%, transparent) 5px 7px
+  );
+}
+
+.phone-legend .pport-swatch {
+  width: 22px;
+  min-height: 16px;
+  height: 16px;
+  font-size: 11px;
+}
+
+.phone-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.phone-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

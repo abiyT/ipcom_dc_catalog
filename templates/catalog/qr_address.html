@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}QR code address{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/qr-labels.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <b>QR code address</b></p>
+<div class="page-title">
+  <h1>QR code address</h1>
+  <p class="sub">The address printed in every rack QR code. Phones open <span class="mono">&lt;address&gt;/r/&lt;rack&gt;/</span> when they scan a label.</p>
+</div>
+
+<section class="panel stack" aria-labelledby="current-heading" data-qr-address="{{ current }}" data-source="{{ source }}">
+  <h2 id="current-heading" class="qr-heading">In use now</h2>
+  <p class="mono qr-current">{{ current }}</p>
+  <p class="muted">{% if source == "setting" %}Set by an administrator in the app.{% elif source == "env" %}From the server settings (<span class="mono">CATALOG_PUBLIC_URL</span>); an administrator setting here takes its place.{% else %}Not set: the codes use the address of the page that prints them. Set it here before printing labels for the racks.{% endif %}</p>
+</section>
+
+<form class="panel stack" method="post" action="{% url 'catalog:qr_address' %}" aria-labelledby="change-heading">
+  {% csrf_token %}
+  <h2 id="change-heading" class="qr-heading">Change it</h2>
+  {% if error %}<div class="form-error" role="alert"><p>{{ error }}</p></div>{% endif %}
+  <div class="field">
+    <label for="id_address">Address</label>
+    <input id="id_address" name="address" type="text" class="mono" value="{{ value }}" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="address-help">
+    <p class="field-help" id="address-help">{{ help }}</p>
+  </div>
+  <div class="field">
+    <label for="id_reason">Reason for the change</label>
+    <input id="id_reason" name="reason" type="text" value="{{ reason }}" required aria-describedby="reason-help">
+    <p class="field-help" id="reason-help">Kept in the change history, for example "Phone test from the office PC" or "Server name for go-live".</p>
+  </div>
+  <div class="qr-buttons">
+    <button type="submit" class="btn btn-primary" name="save" value="1">Save</button>
+    <button type="submit" class="btn" name="use_detected" value="1" data-detected="{{ detected }}">Use this browser's address ({{ detected }})</button>
+    {% if stored %}<button type="submit" class="btn" name="clear" value="1">Clear</button>{% endif %}
+  </div>
+  <p class="field-help">Labels already printed keep the address they were printed with. For the labels on the racks, use the server's fixed name, not an address that can change.</p>
+</form>
+
+<p><a href="{{ labels_url }}">Print rack QR labels</a></p>
+{% endblock %}

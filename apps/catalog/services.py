@@ -16,6 +16,7 @@ from .history import MissingChangeReason, change_reason, current_reason, current
 from .models import (
     MEDIA_TRUNK,
     TRUNK_PORTS,
+    CatalogSetting,
     Endpoint,
     Link,
     Panel,
@@ -297,3 +298,37 @@ def links_on(position: TrunkPosition):
     return Link.objects.filter(
         Q(end_a_id=position.endpoint_id) | Q(end_b_id=position.endpoint_id)
     ).order_by("-number")
+
+
+# ---------------------------------------------------------------- app settings (S10 amendment v2)
+
+QR_ADDRESS = re.compile(
+    r"^https?://(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*|\[[0-9a-f:]+\])(?::\d{1,5})?$"
+)
+QR_ADDRESS_HELP = (
+    "Enter an address such as http://192.168.1.20:8080 or https://dccatalog.example: "
+    "http:// or https://, then the server name or IP address, and a port if needed. "
+    "No path after it."
+)
+
+
+def normalise_qr_address(value: str) -> str:
+    """'' (clear), or `http(s)://host[:port]` in lower case without a trailing slash."""
+    address = (value or "").strip().rstrip("/").lower()
+    if address and not QR_ADDRESS.match(address):
+        raise ValueError(QR_ADDRESS_HELP)
+    return address
+
+
+@transaction.atomic
+def set_qr_address(value: str) -> CatalogSetting:
+    """Set (or clear, with '') the address printed in every rack QR code. Needs a reason."""
+    _require_reason()
+    address = normalise_qr_address(value)
+    setting = CatalogSetting.objects.select_for_update().filter(pk=1).first()
+    if setting is None:
+        return CatalogSetting.objects.create(pk=1, qr_base_url=address)
+    if setting.qr_base_url != address:
+        setting.qr_base_url = address
+        setting.save(update_fields=["qr_base_url"])
+    return setting

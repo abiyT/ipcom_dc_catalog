@@ -9,6 +9,7 @@
   <span class="logo-slot" title="Awash Bank">Awash Bank</span>
   <p class="auth-app">DC01 Port Mapping Catalog</p>
   <h1 id="sign-in-heading">Sign in</h1>
+  {% if rack_label %}<p class="auth-rack" data-rack-label>Sign in to open rack <b class="mono">{{ rack_label }}</b></p>{% endif %}
   <p class="sub">Sign in with your DC Catalog account.</p>
 
   {% if error %}<p class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ error }}</p>{% endif %}

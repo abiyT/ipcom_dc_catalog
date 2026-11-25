@@ -1,10 +1,10 @@
 # S10 · Rack QR pages and labels
 
-Status: locked
-Plan version: 1
+Status: shipped
+Plan version: 2
 Depends on: S06, S07
 Locked: 2026-11-19 by Abiy
-Shipped: —
+Shipped: 2026-11-25 · tag slice/S10
 
 ## Goal
 
@@ -83,6 +83,9 @@ After this slice, every one of the 46 racks has a QR code that encodes the rack'
   - QR drawn as vector squares, at least 35 mm wide; each label also carries a clickable link to its rack URL.
   - Built-in fonts; file name `DC01-rack-qr-labels-<scope>-<YYYY-MM-DD>.pdf`.
 - **Built-in PDF writer** `apps/core/pdf.py` (standard library only): A4 pages, filled rectangles, lines, text in the standard Helvetica and Courier fonts, URI link areas, compressed content. S13 can reuse it.
+- **QR code address set by administrators (amendment v2):** an Admin page "QR code address" sets the address printed in every rack QR code, with a reason, kept in the change history. It offers "Use this browser's address" so an administrator on the server's own address sets it in one click.
+  - Order of use: the administrator's setting, then `CATALOG_PUBLIC_URL` from `.env` (kept for server installs), then the address of the current page.
+  - The current page's address includes the port; nginx passes it on.
 - **Ways in:**
   - "Print rack QR labels" on the site overview (site scope) and on each pod view (room scope);
   - "Print QR label" on the rack elevation (selected: this rack);
@@ -99,13 +102,15 @@ After this slice, every one of the 46 racks has a QR code that encodes the rack'
 
 ## Data and migrations
 
-None. The QR payload is computed from the rack's permanent ID, and nothing is stored. The 377 imported links are unchanged.
+The QR payload is computed from the rack's permanent ID; QR codes are never stored. The 377 imported links are unchanged.
+
+Amendment v2: one new model, `CatalogSetting` (a single row) with `qr_base_url` (text, blank by default) and change history, in migration `0006_catalog_setting`. It holds only the QR code address. No existing data changes.
 
 New dependency: `segno==1.6.6` in `requirements.txt`. It is pure Python with no dependencies of its own (QR encoder, ISO/IEC 18004). New setting `CATALOG_PUBLIC_URL`, added to `.env.example` with an empty default.
 
 ## Steps
 
-- [ ] **1. QR payload and codes.**
+- [x] **1. QR payload and codes.**
   - `CATALOG_PUBLIC_URL` setting (empty default), exposed where needed, and added to `.env.example`.
   - `segno==1.6.6` pinned in `requirements.txt`.
   - `apps/catalog/qr.py`:
@@ -115,7 +120,7 @@ New dependency: `segno==1.6.6` in `requirements.txt`. It is pure Python with no 
     - the dark-module runs for the PDF.
 
   Files: `config/settings.py`, `.env.example`, `requirements.txt`, `apps/catalog/qr.py`. Done when: QA-01 and QA-02 pass. QA: S10-QA-01, S10-QA-02
-- [ ] **2. Phone rack page.** `/r/<id>/` with:
+- [x] **2. Phone rack page.** `/r/<id>/` with:
   - crumbs, full label, the role · panels · positions-in-use summary;
   - the media filter;
   - panels top to bottom with media written, and the 4 position rows with far end short form and link ID, or Spare;
@@ -123,13 +128,13 @@ New dependency: `segno==1.6.6` in `requirements.txt`. It is pure Python with no 
   - a link to the full elevation.
 
   Builds on `rack_elevation`. Files: `apps/catalog/{views,urls}.py`, `apps/catalog/phone.py`, `templates/catalog/phone_rack.html`, `templates/phone_base.html` (or the base template with a phone class), `static/css/phone.css`. Done when: QA-03 and QA-05 pass. QA: S10-QA-03, S10-QA-05
-- [ ] **3. Folding and jump on network racks.**
+- [x] **3. Folding and jump on network racks.**
   - Racks with more than 4 panels fold every panel into a `<details>` row with "n/4" in use.
   - `?open=<panel code>` opens that panel.
   - The "Jump to U or panel" control lists every panel ("U36 · FPP36"). It submits `?open=` without script, and with `static/js/phone-rack.js` opens and scrolls in place.
 
   Files: `templates/catalog/phone_rack.html`, `static/js/phone-rack.js`, `static/css/phone.css`. Done when: QA-04 passes. QA: S10-QA-04
-- [ ] **4. Phone position page.** `/r/<id>/<position short label>/` built on `panel_page`:
+- [x] **4. Phone position page.** `/r/<id>/<position short label>/` built on `panel_page`:
   - the position, media and trunk type;
   - far end and link with status;
   - ports with status (faulty ×, reserved hatch, written as text);
@@ -138,33 +143,53 @@ New dependency: `segno==1.6.6` in `requirements.txt`. It is pure Python with no 
   - 404 for a position not in the rack.
 
   Files: `apps/catalog/{views,urls,phone}.py`, `templates/catalog/phone_position.html`, `static/css/phone.css`. Done when: QA-06 passes. QA: S10-QA-06
-- [ ] **5. Sign-in deep link.** When `next` is a phone rack or position page, the sign-in page names the rack ("Sign in to open rack DC01-P03-IT07"). After sign-in the user lands on that page. The sign-in page is usable at 360 px. Files: `apps/accounts/views.py` (sign-in context), `templates/accounts/sign_in.html`. Done when: QA-07 passes. QA: S10-QA-07
-- [ ] **6. Built-in PDF writer.** `apps/core/pdf.py`: documents with A4 pages, filled rectangles, lines, text in the standard fonts (Helvetica, Helvetica-Bold, Courier, Courier-Bold, WinAnsi encoding), URI link annotations, Flate-compressed content streams and a valid cross-reference table. Supporting unit tests read the file back (header, page count, page size, text, links). Files: `apps/core/pdf.py`, `tests/slices/test_s10_qr.py`. Done when: the PDF parts of QA-10 pass at unit level. QA: S10-QA-10
-- [ ] **7. Label sheet page.**
+- [x] **5. Sign-in deep link.** When `next` is a phone rack or position page, the sign-in page names the rack ("Sign in to open rack DC01-P03-IT07"). After sign-in the user lands on that page. The sign-in page is usable at 360 px. Files: `apps/accounts/views.py` (sign-in context), `templates/accounts/sign_in.html`. Done when: QA-07 passes. QA: S10-QA-07
+- [x] **6. Built-in PDF writer.** `apps/core/pdf.py`: documents with A4 pages, filled rectangles, lines, text in the standard fonts (Helvetica, Helvetica-Bold, Courier, Courier-Bold, WinAnsi encoding), URI link annotations, Flate-compressed content streams and a valid cross-reference table. Supporting unit tests read the file back (header, page count, page size, text, links). Files: `apps/core/pdf.py`, `tests/slices/test_s10_qr.py`. Done when: the PDF parts of QA-10 pass at unit level. QA: S10-QA-10
+- [x] **7. Label sheet page.**
   - `/qr/labels/` with scope (Room with a room choice, Site, Selected racks with racks to tick by room), include logo, and start at position.
   - A Print-theme preview of the sheets with each label's QR (inline SVG) and text.
   - A warning when `CATALOG_PUBLIC_URL` is not set.
   - Defaults: Room scope, first room, logo on, start 1.
 
   Files: `apps/catalog/{views,urls}.py`, `apps/catalog/labels_sheet.py`, `templates/catalog/qr_labels.html`, `static/css/qr-labels.css`. Done when: QA-08 passes. QA: S10-QA-08
-- [ ] **8. Label PDF.** `/qr/labels.pdf` with the same parameters:
+- [x] **8. Label PDF.** `/qr/labels.pdf` with the same parameters:
   - A4, 2 × 6 grid (layout constants in one place), starting at the chosen position, as many pages as needed;
   - each label's QR as vector squares at least 35 mm wide, a URI link area, the logo slot (when chosen) and the label text in the Print theme colours;
   - file name with scope and date.
 
   Files: `apps/catalog/labels_sheet.py`, `apps/catalog/views.py`. Done when: QA-09 and QA-10 pass. QA: S10-QA-09, S10-QA-10
-- [ ] **9. Ways in.**
+- [x] **9. Ways in.**
   - "Print rack QR labels" on the site overview (`?scope=site`) and the pod view (`?scope=room&room=<id>`).
   - "Print QR label" (`?scope=selected&rack=<id>`) and "Phone view" (`/r/<id>/`) on the rack elevation.
 
   Files: `templates/catalog/{site,room,rack_elevation}.html`. Done when: QA-11 passes. QA: S10-QA-11
-- [ ] **10. Speed.** Query count and response time for the phone pages, the label page and the site label PDF. Files: `tests/slices/test_s10_qr.py`. Done when: QA-12 passes. QA: S10-QA-12
-- [ ] **11. Visual, print and phone checks.**
+- [x] **10. Speed.** Query count and response time for the phone pages, the label page and the site label PDF. Files: `tests/slices/test_s10_qr.py`. Done when: QA-12 passes. QA: S10-QA-12
+- [x] **11. Visual, print and phone checks.**
   - Compare the phone rack and position pages with WF-16 at 360 px, and the label page with WF-17 at 1280 px, in the browser on the development database.
   - Print the P03 sheet.
   - Scan a label with a real phone, with `CATALOG_PUBLIC_URL` set to the PC's network address.
 
   Done when: QA-13 to QA-15 pass when tried locally. QA: S10-QA-13, S10-QA-14, S10-QA-15
+- [x] **12. QR address setting (amendment v2).**
+  - `CatalogSetting` model (one row) with `qr_base_url` and history, migration `0006_catalog_setting`.
+  - Service `set_qr_address(value, reason)`: administrators only, reason required. It accepts `http://` or `https://` with a host and an optional port, no path, query or fragment; a trailing `/` is removed; an empty value clears the setting.
+  - `qr.public_base` uses the setting first, then `CATALOG_PUBLIC_URL`, then the request.
+
+  Files: `apps/catalog/models.py`, `apps/catalog/migrations/0006_catalog_setting.py`, `apps/catalog/services.py`, `apps/catalog/qr.py`. Done when: QA-16 passes. QA: S10-QA-16
+- [x] **13. Admin page "QR code address" (amendment v2).** `/qr/address/`, for administrators only (viewers get 403 on GET and POST). It shows:
+  - the address in use and where it comes from (administrator setting, `.env`, or this page's address);
+  - a form with the address and a reason;
+  - "Use this browser's address", which fills in the detected address, port included;
+  - "Clear", to fall back.
+
+  Links: from the Admin users page and, for administrators, from the label page; the label page's warning links to it.
+
+  Files: `apps/catalog/{views,urls}.py`, `templates/catalog/qr_address.html`, `templates/catalog/qr_labels.html`, `templates/accounts/users.html`. Done when: QA-17 passes. QA: S10-QA-17
+- [x] **14. Detect the address with its port (amendment v2).**
+  - nginx passes the browser's host with the port (`proxy_set_header Host $http_host;`), so the detected address is `http://192.168.1.20:8080`, not `http://192.168.1.20`, and Django's CSRF origin check matches it.
+  - The development override (`compose.override.yaml`, never used on the server) accepts any host (`DJANGO_ALLOWED_HOSTS: "*"`), so a phone can open the PC's current IP without editing `.env`. The server keeps an explicit host list (S15).
+
+  Files: `docker/nginx/default.conf`, `compose.override.yaml`. Done when: QA-17 passes and QA-18 passes when tried locally. QA: S10-QA-17, S10-QA-18
 
 ## QA points
 
@@ -194,7 +219,10 @@ Changes made inside a test (rename, port status) are rolled back after it.
 | S10-QA-12 | auto | Speed | `pytest -k s10_qa12` | `/r/<NT01 id>/?open=FPP36`, `/r/<IT07 id>/`, `/r/<IT07 id>/FPP41-01/`, `/qr/labels/?scope=site` and `/qr/labels.pdf?scope=site` each use at most 20 database queries and take under 1 second. | NFR Performance |
 | S10-QA-13 | manual | Phone pages match WF-16 at 360 px | 1. In the browser at 360 px wide, sign in and open `/r/<IT07 id>/`. 2. Open `/r/<P03-NT01 id>/`, use "Jump to U or panel" to FPP36, then filter Copper. 3. Tap a position. 4. Use Tab only on both pages. | Layout as WF-16: large text, rows at least 48 px tall, nothing cut off or scrolling sideways, media written on each panel, spare dashed with the word "Spare"; the jump opens and shows FPP36; the position page shows far end, link and ports with faulty × visible; every control reachable with the blue focus ring | WF-16; NFR Devices; design (touch 48 px) |
 | S10-QA-14 | manual | Label sheet matches WF-17 and prints well | 1. Open "Print rack QR labels" from the P03 pod view and compare with WF-17. 2. Download the PDF and print it on plain A4 at 100% (actual size). | The page and preview look like WF-17. The printed sheet has 11 labels in a 2 × 6 grid with nothing cut off; each QR is about 35 mm or larger with a clear white border; the rack label is readable at arm's length; text is black on white | WF-17 notes 1, 2, 4; design (Print theme) |
-| S10-QA-15 | manual | Real phone scan opens the rack after sign-in | 1. In `.env`, set `CATALOG_PUBLIC_URL=http://<PC network address>:8080` and add that address to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`, then restart (`docker compose up -d --force-recreate app`). 2. Print the P03 sheet. 3. On a phone on the same network, signed out, scan the DC01-P03-IT07 label. 4. Sign in. 5. Tap the FPP41-01 row. | The scan opens the sign-in page naming DC01-P03-IT07. After sign-in the phone shows the IT07 rack page. One tap on FPP41-01 shows its far end DC01-P03-NT01-FPP36-01, L0298 and the 12 ports. Scan to far end takes under 30 seconds. | SLICES S10 "Done when"; go-live acceptance; PRD success measure (30 s) |
+| ~~S10-QA-15~~ | ~~manual~~ | ~~Real phone scan opens the rack after sign-in~~ | ~~1. In `.env`, set `CATALOG_PUBLIC_URL=http://<PC network address>:8080` and add that address to `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`, then restart (`docker compose up -d --force-recreate app`). 2. Print the P03 sheet. 3. On a phone on the same network, signed out, scan the DC01-P03-IT07 label. 4. Sign in. 5. Tap the FPP41-01 row.~~ | Replaced by S10-QA-18 (amendment v2): the QR address now comes from the administrator's setting, not `.env`. | SLICES S10 "Done when"; go-live acceptance; PRD success measure (30 s) |
+| S10-QA-16 | auto | QR address setting: order, checks and history | `pytest -k s10_qa16` | **Setting it:** as `abiy.admin`, POST `/qr/address/` with `http://192.168.1.20:8080/` and reason "Phone test". The stored value is `http://192.168.1.20:8080`; label `data-qr` and PDF links become `http://192.168.1.20:8080/r/<id>/`; the label page shows no warning. **Order of use:** the setting wins over `CATALOG_PUBLIC_URL=https://dccatalog.example`; clearing it (empty value, with a reason) falls back to that, and with both empty to `http://testserver`. **Refused, nothing saved:** `192.168.1.20` (no scheme), `ftp://x`, `http://x/path`, `http://x?y=1`, and a missing reason. **History:** the change log holds the old and new values with the user and the reason. | Amendment v2; PRD (reason on every change, audit) |
+| S10-QA-17 | auto | Admin only; address detection | `pytest -k s10_qa17` | **Access:** `tech.viewer` gets 403 on GET and POST `/qr/address/`, and the setting stays unchanged. **Detection:** `abiy.admin` GET with host `192.168.1.20:8080` shows "Use this browser's address" with `http://192.168.1.20:8080`. **Links:** for an administrator the label page links to `/qr/address/`; the Admin users page links to it. **Configuration:** `docker/nginx/default.conf` has `proxy_set_header Host $http_host;`; `compose.override.yaml` sets `DJANGO_ALLOWED_HOSTS` to `*` for the app, and `compose.yaml` does not. | Amendment v2 |
+| S10-QA-18 | manual | Real phone scan opens the rack after sign-in, with the address set in the app | 1. On the PC, run `ipconfig` and open `http://<PC Wi-Fi address>:8080` in the browser; sign in as an administrator. 2. Admin → "QR code address" → "Use this browser's address", give a reason, Save. 3. Print the DC01-P03-IT07 label ("Print QR label" on its elevation). 4. On a phone on the same Wi-Fi, signed out, scan it. 5. Sign in. 6. Tap the FPP41-01 row. | No `.env` edits are needed. The scan opens the sign-in page naming DC01-P03-IT07; after sign-in the phone shows the IT07 rack page; one tap on FPP41-01 shows far end DC01-P03-NT01-FPP36-01, L0298 and the 12 ports; scan to far end takes under 30 seconds. If the phone can't reach the PC, allow port 8080 in Windows Firewall for private networks. | SLICES S10 "Done when"; go-live acceptance; PRD success measure (30 s) |
 
 Standard gates (lint, Django checks, migrations check, full test suite, image build, smoke) always run as well; they are not listed here. The image build installs the new `segno` dependency.
 
@@ -208,6 +236,8 @@ Standard gates (lint, Django checks, migrations check, full test suite, image bu
 - A6: The official logo artwork is not available. When "Include logo" is ticked, the label's logo slot prints the "Awash Bank" wordmark in brand blue. The rack label prints in Courier Bold, a built-in PDF font, because the PDF uses only built-in fonts; JetBrains Mono stays on screen.
 - A7: The PDF is written by a small built-in writer (standard library, the user's choice), and QR codes come from segno 1.6.6 (the user's choice).
 - A8: Room and role words on labels: "Pod 3" for P03, "Telecom room 1" for TR01; "Network rack", "IT rack", "Cross-connect rack".
+- A9 (amendment v2): The QR code address is an administrator setting in the app, stored in the database with a reason and history. It takes precedence over `CATALOG_PUBLIC_URL`, which stays as the server-install default, and then the page's own address. Changing it doesn't change printed labels: labels printed with an old address must be reprinted. That is why production should use a fixed name (S15).
+- A10 (amendment v2): In development only (`compose.override.yaml`), the app accepts any host name, so the PC's changing Wi-Fi address works without `.env` edits. The server keeps an explicit `DJANGO_ALLOWED_HOSTS` list.
 
 ## Open questions
 
@@ -231,12 +261,87 @@ Standard gates (lint, Django checks, migrations check, full test suite, image bu
 ## Approvals
 
 - 2026-11-19 v1 approved and locked by Abiy (QR codes with segno 1.6.6 and the label PDF with a built-in writer, A7, confirmed; kept as one slice)
+- 2026-11-20 v2 amendment approved by Abiy (QR code address set by administrators in the app; steps 12–14; QA-16, QA-17, QA-18; QA-15 replaced)
+
 ## Amendments
 
-None yet.
+### v2 · 2026-11-20 · QR code address set by administrators (approved)
+
+- **Reason:** QA-15 failed at ship time. The phone couldn't open the printed QR because `.env` had no `CATALOG_PUBLIC_URL`, so the code held `http://localhost/r/31/`; nginx also drops the `:8080` port. Abiy asked for administrators to set the QR address in the app, with the app able to detect the current address, instead of editing `.env` whenever the PC's IP changes.
+- **Steps added:** 12 (setting, migration, service, order of use), 13 (admin page with "Use this browser's address"), 14 (nginx passes the host with its port; development accepts any host).
+- **QA points:** added S10-QA-16 and S10-QA-17 (automated) and S10-QA-18 (manual). S10-QA-15 is struck through, replaced by S10-QA-18. QA-01 to QA-14 are unchanged; QA-01 and QA-08 still hold, because `CATALOG_PUBLIC_URL` remains the fallback.
+- **Data:** new model `CatalogSetting` and migration `0006_catalog_setting`. No change to existing data or the 377 links.
+- **Effect on work done:** steps 1–11 stay done. The slice goes from 11 to 14 steps, about half a day more.
 
 ## Out-of-plan findings
 
+- 2026-11-19 · With `CATALOG_PUBLIC_URL` empty, the fallback address in QR codes is `http://localhost` without `:8080` on the development setup, because nginx passes the Host header to the app without the port. The label page's warning shows exactly that address, and QA-15 sets `CATALOG_PUBLIC_URL`. For S15 (server setup): pass the port (`proxy_set_header Host $http_host`, or `X-Forwarded-Host`) and set `CATALOG_PUBLIC_URL` to the production address before labels are printed for the racks.
+- 2026-11-19 · The Docker build on this network is slow and drops downloads from PyPI (two timeouts while fetching ruff for the dev image; installing git took 27 minutes). The S10 work run retries the build up to three times. The new segno layer is now cached.
+
 ## Work log
 
+- 2026-11-19 · started
+- 2026-11-19 · step 1 · `CATALOG_PUBLIC_URL` setting (empty default) and `.env.example` entry; `segno==1.6.6` in `requirements.txt`; QR URL `/r/<rack id>/` from the setting or the request, QR code (error level M, no boost, quiet zone 4) as dark-module runs, inline SVG · `config/settings.py`, `.env.example`, `requirements.txt`, `apps/catalog/qr.py`
+- 2026-11-19 · step 2 · phone rack page `/r/<id>/`: crumbs, full label, role · panels · positions-in-use summary, media filter, panels top to bottom with media written and position rows (far end short form, link ID or Spare) as 48 px links to the position page, link to the full elevation; separate phone base template with a compact top bar · `apps/catalog/{views,urls,phone}.py`, `templates/catalog/phone_base.html`, `phone_rack.html`, `_phone_positions.html` (partial for the rows), `static/css/phone.css`
+- 2026-11-19 · step 3 · racks with more than 4 panels fold each panel into a `<details>` row with "n/4"; `?open=` opens one; "Jump to U or panel" submits `?open=` without script and opens and scrolls in place with script (address updated) · `templates/catalog/phone_rack.html`, `static/js/phone-rack.js`
+- 2026-11-19 · step 4 · phone position page `/r/<id>/<position>/` on `panel_page`: position, media and trunk type, far end (linking to the far rack's phone page with that panel open), link with status, ports with status (faulty ×, reserved hatch, status in text), Trace, Spare state, 404 for a position not in the rack · `apps/catalog/{views,phone}.py`, `templates/catalog/phone_position.html`
+- 2026-11-19 · step 5 · sign-in names the rack when `next` is a phone rack or position page ("Sign in to open rack DC01-P03-IT07") · `apps/accounts/views.py`, `templates/accounts/sign_in.html`, `static/css/base.css`
+- 2026-11-19 · step 6 · built-in PDF writer: A4 pages, filled and stroked rectangles, lines, text in the standard Helvetica and Courier fonts (WinAnsi), URI link annotations, Flate-compressed content, cross-reference table; checked with qpdf (no syntax errors) and poppler (pages, text) · `apps/core/pdf.py`
+- 2026-11-19 · step 7 · label sheet page `/qr/labels/`: scope Room / Site / Selected racks (racks to tick by room), include logo, start at position 1–12, Print-theme preview with inline SVG codes, warning while `CATALOG_PUBLIC_URL` is empty, errors for a bad start or no rack selected · `apps/catalog/{views,urls,labels_sheet}.py`, `templates/catalog/qr_labels.html`, `static/css/qr-labels.css`
+- 2026-11-19 · step 8 · label PDF `/qr/labels.pdf`: A4 2 × 6 grid (layout in one `Layout` class), labels from the chosen start, QR as vector squares 36 mm wide with a link area, logo slot, label text centred beside the code (role and room wrap to two lines when too wide), cut guides; file name with scope and date · `apps/catalog/labels_sheet.py`, `apps/catalog/views.py`
+- 2026-11-19 · step 9 · "Print rack QR labels" on the site overview and the pod view; "Phone view" and "Print QR label" on the rack elevation; `.page-actions` style · `templates/catalog/{site,room,rack_elevation}.html`, `static/css/base.css`
+- 2026-11-19 · step 10 · speed test for the phone pages, the site label page and the site label PDF · `tests/slices/test_s10_qr.py`
+- 2026-11-19 · run 1: the image build timed out on PyPI, so nothing ran on segno. Run 2 (build retried, third attempt succeeded): ruff, Django check and migrations check clean; S10 points 11 of 12; full suite 151 of 152, the one failure being S10-QA-06: the position page's heading was empty because the template variable was named `block`, which inside `{% block %}` means the template block itself. Renamed to `pos`.
+- 2026-11-19 · step 11 · browser check on the development database:
+  - Signed out, `/r/31/FPP41-01/` shows "Sign in to open rack DC01-P03-IT07" and returns to the page after sign-in.
+  - At 360 px the IT07 and NT01 rack pages and the position page have no sideways scroll and rows of at least 48 px; NT01 folds 13 panels with 4/4 and 3/4; the jump opens FPP36 (IT07/IT08 far ends) and scrolls to it.
+  - The label page for P03 matches WF-17 (settings beside the Print-theme preview, 11 labels, the public-address warning), and the PDF downloads as `DC01-rack-qr-labels-P03-<date>.pdf`.
+  - IT07's code rebuilt from the page decodes with OpenCV to `http://localhost/r/31/`.
+  - Fixes from the check: phone media filter and port legend styles moved into `phone.css` (they were in a stylesheet the phone pages don't load); "Racks" no longer marked current on the label page.
+  - Left for the ship-time manual checks: printing the sheet (QA-14) and the real phone scan (QA-15).
+- 2026-11-19 · run 3 (`.git/s10-run3.cmd`): app restarted; ruff and Django check clean; 37 passed (S10-QA-01 to QA-12 plus the S01, S05-QA-01 and S09-QA-01 navigation and sign-in tests). Status set to ready- 2026-11-20 · amendment v2 approved (QR code address set by administrators); status back to in-progress after the failed ship run (QA-15)
+- 2026-11-20 · step 12 · `CatalogSetting` (one row, `qr_base_url`, history; database check `catalog_setting_single_row`), migration `0006_catalog_setting` written by hand from the shape of 0001 and checked by `makemigrations --check`, with the no-delete triggers and the reason-not-empty check of 0002 added for its two tables; `services.set_qr_address` (reason required; `http(s)://host[:port]`, no path, query or fragment; trailing `/` removed; empty clears); `qr.configured_base` reads the setting, then `CATALOG_PUBLIC_URL`, then the page's address, once per page for the label sheet · `apps/catalog/{models,services,qr,labels_sheet}.py`, `apps/catalog/migrations/0006_catalog_setting.py`; `docs/data-model.md` row for `CatalogSetting` (S02-QA-23 requires every model documented)
+- 2026-11-20 · step 13 · admin page `/qr/address/` (administrators only): address in use and its source, form with reason, "Use this browser's address (…)" saving the detected address, "Clear"; links from the Admin users page and the label page; the label page warning links to it · `apps/catalog/{views,urls}.py`, `templates/catalog/qr_address.html`, `templates/catalog/qr_labels.html`, `templates/accounts/users.html`, `static/css/qr-labels.css`
+- 2026-11-20 · step 14 · nginx passes `Host $http_host` (port kept); `compose.override.yaml` sets `DJANGO_ALLOWED_HOSTS: "*"` for development only · `docker/nginx/default.conf`, `compose.override.yaml`. Resolves the out-of-plan finding about the missing port.
+- 2026-11-20 · run 4 (`.git/s10-run4.cmd`): app and nginx recreated, migration 0006 applied; ruff, Django check and `makemigrations --check` clean ("No changes detected"); S10 points 14 of 14; full suite 153 of 154 (29 min), the one failure S02-QA-23 because `CatalogSetting` was not yet in `docs/data-model.md`; smoke passed. Row added.
+- 2026-11-20 · run 5 (`.git/s10-run5.cmd`): ruff clean; S02-QA-23 and S10-QA-01 to QA-17 passed (15). Status set to ready
+
 ## QA record
+
+### QA run 2026-11-19 (plan v1) · FAILED (QA-15)
+
+| ID | Type | Result | Note |
+| --- | --- | --- | --- |
+| G0 | gate | pass | origin/main has no new commits (S09 is on GitHub) |
+| G1 | gate | pass | only S10 files changed; secrets check empty; unpushed: plan(S10): lock v1 |
+| G2 | gate | pass | ruff check and format clean (110 files) |
+| G3 | gate | pass | no issues |
+| G4 | gate | pass | no changes detected; no migrations in this slice |
+| G5 | gate | pass | 152 passed in 3 min 5 s |
+| G6 | gate | pass | dev and prod images built (from cache) |
+| Smoke | gate | pass | "Smoke check passed."; phone.css, qr-labels.css and phone-rack.js served; segno 1.6.6 in the image |
+| S10-QA-01 to QA-12 | auto | pass | 12 passed in 10 s |
+| S10-QA-13 | manual | partly checked | checked by Claude at 360 px: sign-in names the rack and returns to it; the IT07 and NT01 rack pages and the FPP36-01 position page have no sideways scroll, 16 px text, rows of at least 48 px and a 48 px media filter; the jump opens FPP36; P06 shows faulty (red, ×, "faulty") and FPP36-02-P03 reserved; Tab reaches every control on the position page with the 2 px blue ring. The Tab check on the NT01 rack page could not be done because the desktop window was minimized. |
+| S10-QA-14 | manual | pass | checked by Abiy: P03 sheet printed on A4 at 100%, 11 labels in a 2 × 6 grid, nothing cut off, QR codes about 36 mm, labels readable |
+| S10-QA-15 | manual | **fail** | checked by Abiy: the phone could not connect. `.env` had no `CATALOG_PUBLIC_URL`, so the printed QR encoded `http://localhost/r/31/` (and nginx drops the port, see Out-of-plan findings). Abiy asked for the QR address to be set by an administrator in the app instead of in `.env`: plan amendment v2. |
+
+Nothing committed or pushed. Status back to in-progress.
+
+### QA run 2026-11-25 (plan v2) · PASSED
+
+| ID | Type | Result | Note |
+| --- | --- | --- | --- |
+| G0 | gate | pass | origin/main has no new commits (S09 is on GitHub) |
+| G1 | gate | pass | only S10 files changed; secrets check empty; unpushed: plan(S10): lock v1, plan(S10): amend v2 |
+| G2 | gate | pass | ruff check and format clean (111 files) |
+| G3 | gate | pass | no issues |
+| G4 | gate | pass | no changes detected; migration 0006_catalog_setting applied |
+| G5 | gate | pass | 154 passed in 23 min 26 s |
+| G6 | gate | pass | dev and prod images built |
+| Smoke | gate | pass | "Smoke check passed." through nginx with `Host $http_host`; phone.css, qr-labels.css, phone-rack.js served; segno 1.6.6 |
+| S10-QA-01 to QA-14, QA-16, QA-17 | auto | pass | 14 passed in 20 s |
+| S10-QA-13 | manual | pass | checked by Claude at 360 px: signed out, `/r/23/` shows "Sign in to open rack DC01-P03-NT01". NT01 page as WF-16: "Network rack · 13 panels · 51 of 52 positions in use", 13 folded panels with 4/4 and 3/4, 16 px text, panel rows and the media filter 48 px, no sideways scroll; FPP30-04 "Spare" with a dashed outline. Tab reaches skip link, search, account, crumbs, media filter, jump and Go, then every panel with the focus ring (1.6 px on the scaled pane, 2 px in CSS); Enter on FPP36 opens it with IT07 and IT08 far ends. Position page and faulty and reserved ports were checked on 19 Nov and are unchanged. |
+| S10-QA-14 | manual | pass | checked by Abiy: P03 sheet printed on A4 at 100%, as on 19 Nov |
+| S10-QA-18 | manual | pass | checked by Abiy on a real phone: the QR code address was set in the app with "Use this browser's address" (no `.env` edits); the printed DC01-P03-IT07 label opened the sign-in page naming the rack, then the IT07 rack page after sign-in; one tap on FPP41-01 showed the far end DC01-P03-NT01-FPP36-01, L0298 and the 12 ports. |
+
+S10-QA-15 was replaced by S10-QA-18 in amendment v2 (struck through, not waived). No waivers.

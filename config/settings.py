@@ -49,6 +49,10 @@ APP_VERSION = env("APP_VERSION", "0.1.0")
 # The site the "Site" navigation item opens (S05). DC01 is the only site in phase 1.
 CATALOG_SITE = env("CATALOG_SITE", "DC01")
 
+# Address phones use to reach this server, printed in every rack QR code (S10), for example
+# https://dccatalog.example. Empty: the address of the current request is used.
+CATALOG_PUBLIC_URL = env("CATALOG_PUBLIC_URL", "")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

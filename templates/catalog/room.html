@@ -11,6 +11,9 @@
   <h1><span class="mono">{{ figures.label }}</span> · {{ room.get_room_type_display }}</h1>
   <p class="sub">{{ figures.role_summary }} · fiber {{ figures.fiber.used }}/{{ figures.fiber.total }} · copper {{ figures.copper.used }}/{{ figures.copper.total }} positions used</p>
 </div>
+<div class="page-actions">
+  <a class="btn" href="{% url 'catalog:qr_labels' %}?scope=room&amp;room={{ room.pk }}" data-action="print-labels">Print rack QR labels</a>
+</div>
 
 <div class="elev-tools">
   <div class="toggle" role="group" aria-label="View">

@@ -27,6 +27,7 @@ RackTemplate ─< RackTemplateSlot >─ PanelTemplate
 | `PanelTemplate` | Fiber 1U (4 × MPO-24, 48 ports), Copper 1U (4 × UTP-6, 24 ports) | |
 | `RackTemplate` | Standard network rack, Standard IT rack, Telecom cross-connect | `role`, `height_u` |
 | `RackTemplateSlot` | A panel template at a U position in a rack template | network: fiber U42, 40, 38, 36, 34, 32, 30 and copper U9, 8, 6, 5, 3, 2; IT: FPP41, CPP39; telecom: FPP13, 11, 10 and CPP8, 6, 5, 3, 2 |
+| `CatalogSetting` | Settings an administrator changes in the app (S10 amendment v2) | one row (id 1, database check `catalog_setting_single_row`); `qr_base_url`, the address printed in every rack QR code (`http(s)://host[:port]`, blank = `CATALOG_PUBLIC_URL`, then the page's own address); changed only with a reason, kept in history, never deleted |
 
 Every catalog model has a `Historical…` twin table (django-simple-history) holding each version of each row.
 

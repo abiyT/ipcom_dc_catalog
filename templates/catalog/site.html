@@ -11,6 +11,9 @@
   <h1><span class="mono">{{ site.code }}</span> · Site overview</h1>
   <p class="sub">{{ figures.pods }} pod{{ figures.pods|pluralize }} · {{ figures.telecom_rooms }} telecom room{{ figures.telecom_rooms|pluralize }} · {{ figures.rack_total }} rack{{ figures.rack_total|pluralize }}</p>
 </div>
+<div class="page-actions">
+  <a class="btn" href="{% url 'catalog:qr_labels' %}?scope=site" data-action="print-labels">Print rack QR labels</a>
+</div>
 
 <section class="stats" aria-label="Site totals">
   <div class="panel stat" data-stat="links">

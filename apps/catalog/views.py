@@ -8,20 +8,26 @@ import re
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.contrib import messages
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_http_methods, require_safe
 
+from apps.accounts.decorators import admin_required
 from apps.core import xlsx
 
+from . import labels_sheet, qr
+from . import services as catalog_services
 from .elevation import rack_elevation, racks_by_room
+from .history import change_reason
 from .link_view import link_page
 from .models import Link, Panel, Rack, Room, Site
 from .overview import ROLE_ORDER, link_groups, site_figures
 from .panel_view import panel_page
+from .phone import MEDIA_NAME, parse_position, rack_page
 from .search import LIMIT, MIN_LENGTH, TYPES, normalise, position_or_port_labels, resolve, search
 from .trace import NotFullLabel, TraceError, trace
 from .utilisation import LEVELS, floor_percent, report
@@ -616,3 +622,194 @@ def utilisation_xlsx(request):
         [("Utilisation", result.export_rows()), ("Spare positions", result.export_spare())]
     )
     return _attachment(data, xlsx.CONTENT_TYPE, _export_name(result, "xlsx"))
+
+
+# ---------------------------------------------------------------- S10: phone rack and position
+
+
+def _phone_rack_or_404(pk: int) -> Rack:
+    return get_object_or_404(Rack.objects.select_related("room__site", "template"), pk=pk)
+
+
+@never_cache
+@require_safe
+def phone_rack(request, pk):
+    """The page a rack's QR code opens (FR-10; WF-16)."""
+    rack = _phone_rack_or_404(pk)
+    media = request.GET.get("media", "")
+    media = media if media in MEDIA_FILTERS else ""
+    open_code = request.GET.get("open", "").strip().upper()
+    page = rack_page(rack, media=media, open_code=open_code)
+    base = reverse("catalog:phone_rack", args=[rack.pk])
+    for panel in page.panels:
+        for card in panel.cards:
+            card.open_url = reverse("catalog:phone_position", args=[rack.pk, card.short_label])
+
+    def url(**changes) -> str:
+        params = {"media": media, "open": open_code, **changes}
+        query = urlencode({k: v for k, v in params.items() if v})
+        return f"{base}?{query}" if query else base
+
+    return render(
+        request,
+        "catalog/phone_rack.html",
+        {
+            "rack": rack,
+            "page": page,
+            "media_urls": [
+                (label, value, url(media=value))
+                for label, value in (("All", ""), ("Fiber", "fiber"), ("Copper", "copper"))
+            ],
+            "jump_options": [(p.code, f"U{p.u} · {p.code}") for p in page.panels],
+            "open_code": open_code,
+            "elevation_url": reverse("catalog:rack", args=[rack.pk]),
+            "room_url": reverse("catalog:room", args=[rack.room_id]),
+        },
+    )
+
+
+@never_cache
+@require_safe
+def phone_position(request, pk, position):
+    """One position on a phone: far end, link and ports (FR-10; WF-16 note 4)."""
+    rack = _phone_rack_or_404(pk)
+    parsed = parse_position(position)
+    if parsed is None:
+        raise Http404("No such position.")
+    media, u, number = parsed
+    panel = get_object_or_404(
+        Panel.objects.select_related("rack__room__site", "template"),
+        rack=rack,
+        media=media,
+        u_position=u,
+    )
+    page = panel_page(panel)
+    block = next((b for b in page.blocks if b.position.number == number), None)
+    if block is None:
+        raise Http404("No such position.")
+    rack_url = reverse("catalog:phone_rack", args=[rack.pk])
+    if block.link is not None:
+        block.open_url = reverse("catalog:link", args=[block.link.link_id])
+        block.trace_url = trace_url(block.label)
+    if block.far is not None:
+        far_panel = block.far.panel
+        far_code = f"{'FPP' if far_panel.media == 'fiber' else 'CPP'}{far_panel.u_position:02d}"
+        block.far_url = (
+            reverse("catalog:phone_rack", args=[far_panel.rack_id])
+            + f"?{urlencode({'open': far_code})}#{far_code}"
+        )
+    return render(
+        request,
+        "catalog/phone_position.html",
+        {
+            "rack": rack,
+            "panel": page,
+            "pos": block,  # not "block": inside {% block %} that name is the template block
+            "media_text": f"{MEDIA_NAME[media]} · {page.trunk_tag}",
+            "rack_url": f"{rack_url}?{urlencode({'open': page.code})}#{page.code}",
+            "rack_home": rack_url,
+        },
+    )
+
+
+# ---------------------------------------------------------------- S10: rack QR label sheets
+
+
+def _label_selection(request):
+    site = get_object_or_404(Site, code=settings.CATALOG_SITE)
+    racks = labels_sheet.ordered_racks(site)
+    rooms = labels_sheet.rooms_of(site)
+    selection = labels_sheet.select(request.GET, site, racks, rooms)
+    labels_sheet.add_codes(selection, request)
+    return selection, racks, rooms
+
+
+@never_cache
+@require_safe
+def qr_labels(request):
+    """Print settings and preview for rack QR labels (FR-11; WF-17)."""
+    selection, racks, rooms = _label_selection(request)
+    racks_by_room = []
+    for room in rooms:
+        racks_by_room.append((room, [r for r in racks if r.room_id == room.pk]))
+    query = request.GET.urlencode()
+    return render(
+        request,
+        "catalog/qr_labels.html",
+        {
+            "selection": selection,
+            "rooms": rooms,
+            "racks_by_room": racks_by_room,
+            "per_sheet": labels_sheet.LAYOUT.per_sheet,
+            "slots": range(1, labels_sheet.LAYOUT.per_sheet + 1),
+            "public_url_set": qr.public_url_set(),
+            "public_base": qr.public_base(request),
+            "pdf_url": reverse("catalog:qr_labels_pdf") + (f"?{query}" if query else ""),
+            "site_url": reverse("catalog:site", args=[selection.site.code]),
+        },
+    )
+
+
+@never_cache
+@require_safe
+def qr_labels_pdf(request):
+    """The label sheets as an A4 PDF (FR-11; WF-17)."""
+    selection, _, _ = _label_selection(request)
+    if selection.errors:
+        return HttpResponse(
+            " ".join(selection.errors), status=400, content_type="text/plain; charset=utf-8"
+        )
+    today = timezone.localdate().isoformat()
+    name = f"{selection.site.code}-rack-qr-labels-{selection.scope_code}-{today}.pdf"
+    return _attachment(labels_sheet.pdf_bytes(selection), "application/pdf", name)
+
+
+# ---------------------------------------------------------------- S10 v2: QR code address
+
+
+@never_cache
+@admin_required
+@require_http_methods(["GET", "POST"])
+def qr_address(request):
+    """Administrators set the address printed in every rack QR code (S10 amendment v2)."""
+    detected = qr.detected_base(request)
+    error = ""
+    value = request.POST.get("address", "") if request.method == "POST" else ""
+    reason = request.POST.get("reason", "").strip() if request.method == "POST" else ""
+    if request.method == "POST":
+        if "use_detected" in request.POST:
+            value = detected
+        elif "clear" in request.POST:
+            value = ""
+        if not reason:
+            error = "Give a reason for the change; it is kept in the change history."
+        else:
+            try:
+                with change_reason(reason, user=request.user):
+                    catalog_services.set_qr_address(value)
+            except ValueError as exc:
+                error = str(exc)
+            else:
+                address = catalog_services.normalise_qr_address(value)
+                messages.success(
+                    request,
+                    f"QR code address set to {address}." if address else "QR code address cleared.",
+                )
+                return redirect("catalog:qr_address")
+    current, source = qr.configured_base()
+    return render(
+        request,
+        "catalog/qr_address.html",
+        {
+            "current": current or detected,
+            "source": source or qr.SOURCE_PAGE,
+            "stored": source == qr.SOURCE_SETTING,
+            "detected": detected,
+            "value": value if request.method == "POST" else (current if source else detected),
+            "reason": reason,
+            "error": error,
+            "help": catalog_services.QR_ADDRESS_HELP,
+            "labels_url": reverse("catalog:qr_labels"),
+        },
+        status=400 if error else 200,
+    )

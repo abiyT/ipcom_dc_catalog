@@ -175,6 +175,13 @@ main:focus {
   color: var(--muted);
 }
 
+/* Buttons under a page title (S10: phone view, QR labels) */
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .panel {
   padding: 16px;
   background: var(--surface);
@@ -508,6 +515,21 @@ select:focus-visible {
 .auth-app {
   color: var(--muted);
   font-weight: 600;
+}
+
+/* S10: sign-in opened from a rack QR code names the rack */
+.auth-rack {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--action);
+  border-radius: 6px;
+}
+
+.auth-rack b {
+  display: block;
+  font-size: 18px;
+  overflow-wrap: anywhere;
 }
 
 .auth-help {

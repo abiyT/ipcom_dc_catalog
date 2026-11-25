@@ -1,0 +1,50 @@
+{% extends "catalog/phone_base.html" %}
+{% load static %}
+
+{% block title %}{{ rack.label }} · Phone{% endblock %}
+{% block phone_head %}<script defer src="{% static 'js/phone-rack.js' %}"></script>{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:site' rack.room.site.code %}">{{ rack.room.site.code }}</a> / <a href="{{ room_url }}">{{ rack.room.code }}</a></p>
+<div class="phone-title">
+  <h1 class="mono">{{ rack.label }}</h1>
+  <p class="sub">{{ page.summary }}</p>
+</div>
+
+<div class="phone-media toggle" role="group" aria-label="Media">
+  {% for label, value, url in media_urls %}<a class="toggle-option" href="{{ url }}"{% if value == page.media %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+</div>
+
+{% if page.folds %}
+<form class="phone-jump" method="get" action="" data-jump>
+  <label for="jump">Jump to U or panel</label>
+  <div class="phone-jump-row">
+    <select id="jump" name="open">
+      {% for code, text in jump_options %}<option value="{{ code }}"{% if code == open_code %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select>
+    {% if page.media %}<input type="hidden" name="media" value="{{ page.media }}">{% endif %}
+    <button type="submit" class="btn">Go</button>
+  </div>
+</form>
+{% endif %}
+
+<ol class="phone-panels" aria-label="Panels, top to bottom">
+  {% for panel in page.panels %}
+  <li class="phone-panel phone-panel-{{ panel.media }}" id="{{ panel.code }}" data-panel="{{ panel.code }}" data-open="{% if panel.open %}1{% else %}0{% endif %}">
+    {% if page.folds %}
+    <details{% if panel.open %} open{% endif %}>
+      <summary class="phone-panel-head"><span class="phone-u mono">U{{ panel.u }}</span> <span class="phone-code mono">{{ panel.code }}</span> <span class="phone-media-tag">{{ panel.media_text }}</span> <span class="phone-used mono" aria-label="{{ panel.used }} of {{ panel.total }} positions in use">{{ panel.used }}/{{ panel.total }}</span></summary>
+      {% include "catalog/_phone_positions.html" %}
+    </details>
+    {% else %}
+    <h2 class="phone-panel-head"><span class="phone-u mono">U{{ panel.u }}</span> <span class="phone-code mono">{{ panel.code }}</span> <span class="phone-media-tag">{{ panel.media_text }}</span></h2>
+    {% include "catalog/_phone_positions.html" %}
+    {% endif %}
+  </li>
+  {% empty %}
+  <li class="phone-none">No {{ page.media }} panels in this rack.</li>
+  {% endfor %}
+</ol>
+
+<p class="phone-more"><a class="btn btn-block" href="{{ elevation_url }}">Full rack elevation</a></p>
+{% endblock %}

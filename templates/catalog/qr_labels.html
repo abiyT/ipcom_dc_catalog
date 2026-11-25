@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Rack QR labels{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/qr-labels.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{{ site_url }}">{{ selection.site.code }}</a> / <b>Rack QR labels</b></p>
+<div class="page-title">
+  <h1>Rack QR labels</h1>
+  <p class="sub">One label per rack, for the rack's front door. Each QR opens the rack's phone page by its permanent ID, so it keeps working after a rename.</p>
+</div>
+
+{% if not public_url_set %}
+<p class="notice notice-warning" role="status" data-public-url-warning>QR codes point to <b class="mono">{{ public_base }}</b>, the address of this page, because no QR code address is set. {% if user.is_administrator %}<a href="{% url 'catalog:qr_address' %}">Set the QR code address</a>{% else %}Ask an administrator to set the QR code address{% endif %} before printing labels for the racks.</p>
+{% endif %}
+{% if user.is_administrator %}<p class="qr-admin-link"><a href="{% url 'catalog:qr_address' %}" data-action="qr-address">QR code address: <span class="mono">{{ public_base }}</span></a></p>{% endif %}
+
+<div class="qr-layout">
+  <form class="panel qr-settings stack" method="get" action="{% url 'catalog:qr_labels' %}" aria-labelledby="settings-heading">
+    <h2 id="settings-heading" class="qr-heading">Print settings</h2>
+
+    <fieldset class="qr-fieldset">
+      <legend>Scope</legend>
+      <label class="qr-choice"><input type="radio" name="scope" value="room"{% if selection.scope == "room" %} checked{% endif %}> Room</label>
+      <label class="qr-choice"><input type="radio" name="scope" value="site"{% if selection.scope == "site" %} checked{% endif %}> Site</label>
+      <label class="qr-choice"><input type="radio" name="scope" value="selected"{% if selection.scope == "selected" %} checked{% endif %}> Selected racks</label>
+    </fieldset>
+
+    <div class="field">
+      <label for="id_room">Room</label>
+      <select id="id_room" name="room">
+        {% for room in rooms %}<option value="{{ room.pk }}"{% if selection.room and selection.room.pk == room.pk %} selected{% endif %}>{{ room.code }} · {{ room.get_room_type_display }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <details class="qr-racks"{% if selection.scope == "selected" %} open{% endif %}>
+      <summary>Racks for "Selected racks"{% if selection.rack_ids %} ({{ selection.rack_ids|length }} ticked){% endif %}</summary>
+      {% for room, room_racks in racks_by_room %}
+      <fieldset class="qr-fieldset">
+        <legend class="mono">{{ room.code }}</legend>
+        {% for rack in room_racks %}<label class="qr-choice mono"><input type="checkbox" name="rack" value="{{ rack.pk }}"{% if rack.pk in selection.rack_ids %} checked{% endif %}> {{ rack.code }}</label>{% endfor %}
+      </fieldset>
+      {% endfor %}
+    </details>
+
+    <div class="field">
+      <span class="qr-label-text">Label stock</span>
+      <p class="muted">A4 · 2 × 6 labels (placeholder until the stock is chosen)</p>
+    </div>
+
+    <input type="hidden" name="logo" value="0">
+    <label class="qr-choice"><input type="checkbox" name="logo" value="1"{% if selection.logo %} checked{% endif %}> Include logo</label>
+
+    <div class="field">
+      <label for="id_start">Start at label position</label>
+      <select id="id_start" name="start">
+        {% for n in slots %}<option value="{{ n }}"{% if n == selection.start %} selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+      <p class="field-help">Positions run left to right, top to bottom; use this to finish a part-used sheet.</p>
+    </div>
+
+    {% if selection.errors %}<div class="form-error" role="alert">{% for error in selection.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+
+    <div class="qr-buttons">
+      <button type="submit" class="btn">Update preview</button>
+      <button type="submit" class="btn btn-primary" formaction="{% url 'catalog:qr_labels_pdf' %}" data-download>Download PDF</button>
+    </div>
+  </form>
+
+  <section class="qr-preview" aria-labelledby="preview-heading">
+    <h2 id="preview-heading" class="qr-heading">{{ selection.title }}</h2>
+    {% for sheet in selection.sheets %}
+    <div class="qr-sheet-head muted">Sheet {{ forloop.counter }} of {{ selection.sheets|length }}</div>
+    <ol class="qr-sheet" data-sheet="{{ forloop.counter }}" aria-label="Sheet {{ forloop.counter }}">
+      {% for label in sheet %}
+      {% if label %}
+      <li class="qr-label" data-label="{{ label.label }}" data-qr="{{ label.url }}">
+        {{ label.svg|safe }}
+        <div class="qr-text">
+          {% if selection.logo %}<span class="qr-logo">Awash Bank</span>{% endif %}
+          <span class="qr-rack mono">{{ label.label }}</span>
+          <span>{{ label.role_room }}</span>
+          <span>{{ label.panels_line }}</span>
+          <span class="qr-scan">Scan to open this rack</span>
+        </div>
+      </li>
+      {% else %}
+      <li class="qr-label qr-empty" data-slot-empty><span class="visually-hidden">Empty label</span></li>
+      {% endif %}
+      {% endfor %}
+    </ol>
+    {% empty %}
+    <p class="muted">No labels to show.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+<ul class="phone-positions">
+  {% for card in panel.cards %}
+  <li><a class="phone-pos pos-{% if card.state == 'in_use' %}in-use{% else %}{{ card.state }}{% endif %} pos-{{ card.media }}" href="{{ card.open_url }}" data-position="{{ card.short_label }}" data-far="{{ card.far_short }}" data-link="{% if card.link %}{{ card.link.link_id }}{% endif %}">
+    <span class="phone-pos-num mono">{{ card.number }}</span>
+    <span class="phone-pos-far">{% if card.link %}<span class="mono">{{ card.far_short }}</span><span class="phone-pos-link mono">{{ card.link.link_id }}{% if card.state == "planned" %} · planned{% endif %}</span>{% else %}<span class="phone-spare">Spare</span>{% endif %}</span>
+    <span class="phone-pos-go" aria-hidden="true">›</span>
+  </a></li>
+  {% endfor %}
+</ul>

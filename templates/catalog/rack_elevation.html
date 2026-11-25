@@ -10,6 +10,10 @@
   <h1 class="mono">{{ rack.label }}</h1>
   <p class="sub">{{ elevation.role_name }} · {{ rack.height_u }}U{% if rack.template %} · template: {{ rack.template.name }}{% endif %} · front view</p>
 </div>
+<div class="page-actions">
+  <a class="btn" href="{% url 'catalog:phone_rack' rack.pk %}" data-action="phone-view">Phone view</a>
+  <a class="btn" href="{% url 'catalog:qr_labels' %}?scope=selected&amp;rack={{ rack.pk }}" data-action="print-label">Print QR label</a>
+</div>
 
 {% if highlighted or missing or search_q %}
 <div class="notice" role="status">

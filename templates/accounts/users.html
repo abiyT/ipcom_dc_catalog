@@ -9,7 +9,10 @@
     <h1>Users</h1>
     <p class="sub">Local accounts · {{ admin_count }} active administrator{{ admin_count|pluralize }}{% if admin_count < 2 %} · <strong class="text-danger">keep at least 2</strong>{% endif %}</p>
   </div>
-  <a class="btn btn-primary" href="{% url 'accounts:user_create' %}">Create user</a>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'catalog:qr_address' %}" data-action="qr-address">QR code address</a>
+    <a class="btn btn-primary" href="{% url 'accounts:user_create' %}">Create user</a>
+  </div>
 </div>
 
 <form method="get" class="filters" aria-label="Filter users">
