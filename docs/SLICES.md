@@ -68,7 +68,7 @@ Rules:
 | S10 | Rack QR pages and labels | FR-10, FR-11 (WF-16, WF-17) | S06, S07 | shipped |
 | S11 | Connectivity editing | Add, re-patch, decommission, trunk details, port status, port override (WF-11) | S07 | shipped |
 | S12 | Change history and revert | FR-13 (WF-10) | S11 | shipped |
-| S13 | Exports | FR-12 (WF-18) | S04, S03 | todo |
+| S13 | Exports | FR-12 (WF-18) | S04, S03 | locked |
 | S14 | Grow from templates | Add rack, add pod, manage templates (WF-12, WF-13) | S10, S11 | todo |
 | S15 | Go-live hardening | Admin 2FA, HTTPS, backups and restore test, performance, guides | S05, S08, S09, S12, S13, S14 | todo |
 | S16 | Cable labels *(Should)* | FR-14 | S07, S10 | todo |
