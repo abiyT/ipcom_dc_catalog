@@ -6,8 +6,10 @@ rules are enforced by PostgreSQL (migration 0002_database_rules); see docs/data-
 
 from __future__ import annotations
 
+from django.conf import settings
 from django.db import connection, models
 from django.db.models import F, Q
+from django.utils import timezone
 
 from . import labels
 from .history import CatalogHistory
@@ -340,13 +342,23 @@ class PortOverride(NeverDeleted):
     a_port = models.PositiveSmallIntegerField()
     b_port = models.PositiveSmallIntegerField()
     reason = models.TextField()
+    # An ended override stays in history but no longer changes the mapping (S12 A1).
+    active = models.BooleanField(default=True)
 
     history = CatalogHistory()
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["link", "a_port"], name="catalog_override_unique_a"),
-            models.UniqueConstraint(fields=["link", "b_port"], name="catalog_override_unique_b"),
+            models.UniqueConstraint(
+                fields=["link", "a_port"],
+                condition=Q(active=True),
+                name="catalog_override_unique_a",
+            ),
+            models.UniqueConstraint(
+                fields=["link", "b_port"],
+                condition=Q(active=True),
+                name="catalog_override_unique_b",
+            ),
             models.CheckConstraint(
                 condition=Q(a_port__gte=1, a_port__lte=12, b_port__gte=1, b_port__lte=12),
                 name="catalog_override_port_range",
@@ -441,3 +453,68 @@ class CatalogSetting(NeverDeleted):
 
     def __str__(self) -> str:
         return "Catalog settings"
+
+
+# ---------------------------------------------------------------- change log (S12)
+
+
+class Change(NeverDeleted):
+    """One change in the change log (#n): everything one save wrote, with who, when and why.
+
+    History rows point to their change (`history_change` on every historical table). Action,
+    object, racks and links are worked out from those rows when the change closes (changes.py).
+    """
+
+    class Action(models.TextChoices):
+        BUILD_SITE = "build_site", "Build site"
+        IMPORT = "import", "Import"
+        ADD_LINK = "add_link", "Add link"
+        REPATCH = "repatch", "Re-patch"
+        DECOMMISSION = "decommission", "Decommission"
+        EDIT_DETAILS = "edit_details", "Edit trunk details"
+        PORT_STATUS = "port_status", "Set port status"
+        OVERRIDE = "override", "Override a port"
+        END_OVERRIDE = "end_override", "End override"
+        QR_ADDRESS = "qr_address", "QR code address"
+        REVERT = "revert", "Revert"
+        OTHER = "other", "Other"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="catalog_changes",
+    )
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    reason = models.TextField()
+    action = models.CharField(
+        max_length=20, choices=Action.choices, default=Action.OTHER, db_index=True
+    )
+    subject = models.CharField("object", max_length=200, blank=True)
+    reverts = models.OneToOneField(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="reverted_by"
+    )
+    racks = models.ManyToManyField(Rack, blank=True, related_name="changes")
+    links = models.ManyToManyField(Link, blank=True, related_name="changes")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(condition=Q(reason__regex=r"\S"), name="catalog_change_reason"),
+        ]
+
+    def __str__(self) -> str:
+        return f"#{self.pk} {self.get_action_display()} {self.subject}".strip()
+
+    @property
+    def number(self) -> str:
+        return f"#{self.pk}"
+
+    @property
+    def reverted_by_change(self):
+        """The revert of this change, or None."""
+        try:
+            return self.reverted_by
+        except Change.DoesNotExist:
+            return None

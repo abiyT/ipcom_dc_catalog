@@ -181,7 +181,7 @@ def panel_page(panel: Panel) -> PanelPage:
         ).select_related("panel__rack__room__site")
     }
     pairs_of: dict[int, list[tuple[int, int]]] = {link.pk: [] for link in links}
-    for override in PortOverride.objects.filter(link_id__in=list(pairs_of)):
+    for override in PortOverride.objects.filter(link_id__in=list(pairs_of), active=True):
         pairs_of[override.link_id].append((override.a_port, override.b_port))
 
     for position in positions:

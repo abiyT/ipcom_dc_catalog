@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Revert change #{{ change.pk }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/history.css' %}"><link rel="stylesheet" href="{% static 'css/editing.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:site' CATALOG_SITE %}">{{ CATALOG_SITE }}</a> / <a href="{% url 'catalog:history' %}">History</a> / <a href="{{ cancel_url }}">#{{ change.pk }}</a> / <b>Revert</b></p>
+<div class="page-title">
+  <h1>Revert change <span class="mono">#{{ change.pk }}</span> · {{ change.get_action_display }}</h1>
+  <p class="sub">{{ change.subject }} · {{ change.user.full_name|default:change.user.username|default:"System" }} · {{ change.created_at|date:"j M Y H:i" }} · reason “{{ change.reason }}”</p>
+</div>
+{% include "catalog/_form_errors.html" %}
+{% if not plan.refusal %}
+<section class="panel stack" aria-labelledby="what-heading">
+  <h2 id="what-heading" class="edit-heading">What happens</h2>
+  <p data-summary>{{ plan.summary }}.</p>
+  <div class="drawer-objects">
+    {% for step in steps %}
+    <section class="object" data-step="{{ step.title }}">
+      <h3 class="object-title"><span class="mono">{{ step.title }}</span> <span class="tag">{{ step.outcome|capfirst }}</span></h3>
+      <table class="before-after">
+        <thead><tr><th scope="col">Field</th><th scope="col">Now</th><th scope="col">After the revert</th></tr></thead>
+        <tbody>{% for f in step.fields %}<tr data-field="{{ f.name }}"><th scope="row">{{ f.name }}</th><td class="before">{{ f.before }}</td><td class="after">{{ f.after }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </section>
+    {% endfor %}
+    {% if more %}<p class="muted">and {{ more }} more</p>{% endif %}
+  </div>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger" data-action="save">Revert change #{{ change.pk }}</button>
+      <a class="btn" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% else %}
+<p><a class="btn" href="{{ cancel_url }}">Back to change #{{ change.pk }}</a></p>
+{% endif %}
+{% endblock %}

@@ -51,14 +51,19 @@ def run(batch: ImportBatch, *, commit: bool, reason: str = "", user=None) -> Imp
     try:
         with transaction.atomic():
             _number_blank_rows(rows)
-            for row in rows:
-                if row.errors:
-                    continue
-                outcome = _apply(row, batch, reason=reason or "Dry run", user=user)
-                if outcome == "created":
-                    created += 1
-                elif outcome == "unchanged":
-                    unchanged += 1
+            # The whole import is one change in the change log (S12); each row keeps its own
+            # reason "<reason> (import #n, row r)" on its history row.
+            with change_reason(
+                f"{reason or 'Dry run'} (import #{batch.pk})", user=user, action="import"
+            ):
+                for row in rows:
+                    if row.errors:
+                        continue
+                    outcome = _apply(row, batch, reason=reason or "Dry run", user=user)
+                    if outcome == "created":
+                        created += 1
+                    elif outcome == "unchanged":
+                        unchanged += 1
             failed = any(row.errors for row in rows)
             if not commit or failed:
                 raise _Rollback

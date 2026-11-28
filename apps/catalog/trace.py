@@ -172,7 +172,7 @@ def trace_from(position: TrunkPosition, port_number: int | None = None) -> Trace
         ]
         trace.far_label = labels.position_label(far)
     else:
-        overrides = list(PortOverride.objects.filter(link=link))
+        overrides = list(PortOverride.objects.filter(link=link, active=True))
         pairs = [(o.a_port, o.b_port) for o in overrides]
         mine = {o.a_port if on_a else o.b_port: o for o in overrides}
         flag = f"Overridden: {mine[port_number].reason}" if port_number in mine else ""

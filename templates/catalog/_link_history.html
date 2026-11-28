@@ -18,5 +18,5 @@
   {% else %}
   <p class="muted">No changes recorded.</p>
   {% endif %}
-  <p class="field-help">The full change log with filters comes with the history page.</p>
+  <p><a href="{% url 'catalog:history' %}?link={{ page.link.link_id }}" data-action="full-log">Full change log</a></p>
 </section>

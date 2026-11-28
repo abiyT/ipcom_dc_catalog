@@ -24,7 +24,7 @@ from . import services as catalog_services
 from .elevation import rack_elevation, racks_by_room
 from .history import change_reason
 from .link_view import link_page
-from .models import Link, Panel, Rack, Room, Site
+from .models import Change, Link, Panel, Rack, Room, Site
 from .overview import ROLE_ORDER, link_groups, site_figures
 from .panel_view import panel_page
 from .phone import MEDIA_NAME, parse_position, rack_page
@@ -381,7 +381,12 @@ def search_suggest(request):
 def site(request, code):
     site = get_object_or_404(Site, code=code.upper())
     figures, _ = site_figures(site)
-    return render(request, "catalog/site.html", {"site": site, "figures": figures})
+    recent = Change.objects.select_related("user").order_by("-created_at", "-id")[:5]
+    return render(
+        request,
+        "catalog/site.html",
+        {"site": site, "figures": figures, "recent_changes": recent},
+    )
 
 
 def _role_key(figures) -> int:

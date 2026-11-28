@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import time
 from html.parser import HTMLParser
 from pathlib import Path
@@ -356,8 +357,12 @@ def test_s06_qa07_links_between_elevation_and_panel(loaded, viewer_client):
     open_link = next(a for a in html.block("FPP36-01")["anchors"] if a["text"] == "Open link")
     # S07 took over "Open link" (S06 A3): it now opens the link page.
     assert open_link["href"] == "/links/L0298/"
+    # Amended by S12 v2: "History" is now in the site navigation on every page (WF-10,
+    # checked by S12-QA-14), so the scope check reads the panel's own content (<main>) only.
+    raw = viewer_client.get(f"/panels/{fpp36.pk}/").content.decode()
+    content = " ".join(re.sub(r"<[^>]+>", " ", raw.split('<main id="main"', 1)[1]).split())
     for word in ("Edit link", "Set port status", "History"):
-        assert word not in html.text, word
+        assert word not in content, word
 
     # Every panel row on every rack links to its own panel.
     for r in Rack.objects.all():

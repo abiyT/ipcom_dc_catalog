@@ -1,0 +1,37 @@
+{% with c=detail.change %}
+<aside class="panel change-drawer" id="change-drawer" aria-labelledby="drawer-heading" data-drawer="{{ c.pk }}">
+  <div class="drawer-head">
+    <h2 id="drawer-heading">Change <span class="mono">#{{ c.pk }}</span> · {{ c.get_action_display }}</h2>
+    <a class="btn btn-small" href="{{ close_url }}" aria-label="Close change #{{ c.pk }}">✕ Close</a>
+  </div>
+  <p class="drawer-meta">{{ c.user.full_name|default:c.user.username|default:"System" }} · <time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M Y H:i" }}</time></p>
+  <p class="drawer-reason">Reason: “{{ c.reason }}”</p>
+  {% if c.reverts %}<p data-reverts><a href="{% url 'catalog:history' %}?change={{ c.reverts.pk }}">Reverts #{{ c.reverts.pk }}</a> · {{ c.reverts.get_action_display }} {{ c.reverts.subject }}</p>{% endif %}
+  {% if c.reverted_by_change %}<p data-reverted-by><span class="tag">Reverted</span> <a href="{% url 'catalog:history' %}?change={{ c.reverted_by_change.pk }}">Reverted by #{{ c.reverted_by_change.pk }}</a></p>{% endif %}
+
+  <div class="drawer-objects">
+    {% for obj in detail.objects %}
+    <section class="object" data-object="{{ obj.title }}" data-model="{{ obj.model }}">
+      <h3 class="object-title">{% if obj.url %}<a class="mono" href="{{ obj.url }}">{{ obj.title }}</a>{% else %}<span class="mono">{{ obj.title }}</span>{% endif %}{% if obj.created %} <span class="tag" data-created>Created</span>{% endif %}</h3>
+      {% if obj.fields %}
+      <table class="before-after">
+        {% if obj.created %}
+        <thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead>
+        <tbody>{% for f in obj.fields %}<tr data-field="{{ f.name }}"><th scope="row">{{ f.name }}</th><td class="after" data-after>{{ f.after }}</td></tr>{% endfor %}</tbody>
+        {% else %}
+        <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+        <tbody>{% for f in obj.fields %}<tr data-field="{{ f.name }}"><th scope="row">{{ f.name }}</th><td class="before" data-before>{{ f.before }}</td><td class="after" data-after>{{ f.after }}</td></tr>{% endfor %}</tbody>
+        {% endif %}
+      </table>
+      {% endif %}
+    </section>
+    {% endfor %}
+    {% if detail.more %}<p class="muted" data-more="{{ detail.more }}">and {{ detail.more }} more</p>{% endif %}
+  </div>
+  {% if detail.racks %}<p class="drawer-racks"><span class="muted">Racks</span> <span class="mono" data-racks>{{ detail.racks|join:", " }}</span></p>{% endif %}
+  <div class="drawer-actions">
+    {% if detail.link_url %}<a class="btn" href="{{ detail.link_url }}" data-action="open-link">Open link</a>{% endif %}
+    {% if user.is_administrator and not c.reverted_by_change %}<a class="btn btn-danger" href="{% url 'catalog:history_revert' c.pk %}" data-action="revert">Revert this change <span class="admin-tag">Admin</span></a>{% endif %}
+  </div>
+</aside>
+{% endwith %}

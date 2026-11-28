@@ -269,3 +269,45 @@ input[type="date"]:focus-visible {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+/* ------------------------------------------------------------------ overrides (S12) */
+.override-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.override-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.override-state {
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+/* Ended: struck through and labelled "Ended", not only dimmed. */
+.override-ended .mono {
+  text-decoration: line-through;
+}
+
+.override-ended {
+  color: var(--muted);
+}
+
+.override-end {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}

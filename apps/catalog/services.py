@@ -63,7 +63,11 @@ def build_panel(
     )
     with change_reason(reason, user=user):
         panel.save()
+        _create_positions(panel, template, reason=reason, user=user)
+    return panel
 
+
+def _create_positions(panel: Panel, template: PanelTemplate, *, reason: str, user) -> None:
     endpoints = bulk_create_with_history(
         [Endpoint(kind=Endpoint.Kind.TRUNK_POSITION) for _ in range(template.position_count)],
         Endpoint,
@@ -89,7 +93,6 @@ def build_panel(
         default_user=user,
         default_change_reason=reason,
     )
-    return panel
 
 
 @transaction.atomic
@@ -104,8 +107,8 @@ def build_rack(
     )
     with change_reason(reason, user=user):
         rack.save()
-    for slot in template.slots.select_related("panel_template").order_by("-u_position"):
-        build_panel(rack, slot.u_position, slot.panel_template, reason=reason, user=user)
+        for slot in template.slots.select_related("panel_template").order_by("-u_position"):
+            build_panel(rack, slot.u_position, slot.panel_template, reason=reason, user=user)
     return rack
 
 
@@ -263,6 +266,14 @@ def add_port_override(link: Link, a_port: int, b_port: int, *, reason: str) -> P
     return PortOverride.objects.create(link=link, a_port=a_port, b_port=b_port, reason=reason)
 
 
+def end_port_override(override: PortOverride) -> PortOverride:
+    """End an override: it stays in history but no longer changes the mapping (S12 A1)."""
+    _require_reason()
+    override.active = False
+    override.save(update_fields=["active"])
+    return override
+
+
 def far_end_port(port: Port) -> Port | None:
     """The port at the other end of the position's live link, n → n unless overridden.
 
@@ -274,7 +285,7 @@ def far_end_port(port: Port) -> Port | None:
     if link is None:
         return None
     on_a = link.end_a_id == position.endpoint_id
-    pairs = list(link.port_overrides.values_list("a_port", "b_port"))
+    pairs = list(link.port_overrides.filter(active=True).values_list("a_port", "b_port"))
     mine = {a: b for a, b in pairs} if on_a else {b: a for a, b in pairs}
     taken = {b for _, b in pairs} if on_a else {a for a, _ in pairs}
     if port.number in mine:

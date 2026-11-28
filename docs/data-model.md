@@ -23,10 +23,11 @@ RackTemplate ─< RackTemplateSlot >─ PanelTemplate
 | `Port` | One usable port of a position | `number` 1–12 (fiber) or 1–6 (copper); `condition` ok, faulty or reserved; `note` |
 | `Endpoint` | One end of a link | `kind` trunk_position today; device_port in phase 2, so links never need migrating (PRD rule 6) |
 | `Link` | The trunk cable between two endpoints | `number` = permanent ID shown as L0001; `end_a`, `end_b`; `media`; `trunk_type` MPO-24 or UTP-6; `cable_id`; `length_m`; `polarity`; `install_date`; `status` planned, active or decommissioned; `note`; `source_cell` and `source_text` (the Excel cell or "TR diagram" and the original text it came from, S03) |
-| `PortOverride` | Port n at end A connected to port m at end B | one-to-one per link and side; `reason` required |
+| `PortOverride` | Port n at end A connected to port m at end B | one-to-one per link and side among active overrides; `reason` required; `active` (S12): an ended override stays in history but no longer changes the mapping |
 | `PanelTemplate` | Fiber 1U (4 × MPO-24, 48 ports), Copper 1U (4 × UTP-6, 24 ports) | |
 | `RackTemplate` | Standard network rack, Standard IT rack, Telecom cross-connect | `role`, `height_u` |
 | `RackTemplateSlot` | A panel template at a U position in a rack template | network: fiber U42, 40, 38, 36, 34, 32, 30 and copper U9, 8, 6, 5, 3, 2; IT: FPP41, CPP39; telecom: FPP13, 11, 10 and CPP8, 6, 5, 3, 2 |
+| `Change` | One change in the change log, #n (S12) | `user`, `created_at`, `reason` (required, database check `catalog_change_reason`), `action` (build site, import, add link, re-patch, decommission, edit trunk details, set port status, override a port, end override, QR code address, revert, other), `subject` (the object, for example "L0298 → L0378"), `reverts` (the change a revert undoes; one revert per change), `racks` and `links` it touched (for the log's filters); never deleted |
 | `CatalogSetting` | Settings an administrator changes in the app (S10 amendment v2) | one row (id 1, database check `catalog_setting_single_row`); `qr_base_url`, the address printed in every rack QR code (`http(s)://host[:port]`, blank = `CATALOG_PUBLIC_URL`, then the page's own address); changed only with a reason, kept in history, never deleted |
 
 Every catalog model has a `Historical…` twin table (django-simple-history) holding each version of each row.
@@ -83,6 +84,8 @@ Every change to a catalog row writes a history row with the user, the time, the 
 - Code changes the catalog inside `apps.catalog.history.change_reason("why", user=...)`. Saving a catalog model outside it raises `MissingChangeReason` before anything reaches the database.
 - The history user comes from the signed-in request (`HistoryRequestMiddleware`) or from `change_reason(..., user=...)` for commands and imports.
 - The database refuses an empty reason (`…_reason_not_empty`), and history rows can never be deleted (`catalog_no_hard_delete`).
+- **Change sets (S12).** The outermost `change_reason` is one `Change`: it runs in a transaction, creates the change row and passes its number to PostgreSQL (`set_config('catalog.change', …)`). Every history row written inside it, bulk ones included, records it in its `history_change` column, whose default reads that setting. Nested `change_reason` calls join the open change and set only their own rows' reason; the import is one change whose rows keep "<reason> (import #n, row r)". When the change closes, its action, object, racks and links are worked out from its rows (`apps.catalog.changes`). A change that wrote nothing is rolled back. History written before S12 was grouped into changes by migration `0008_group_history`.
+- **Revert (S12).** `apps.catalog.revert` puts back what one change did, newest row first, in one transaction, as a new change "Revert" (`reverts`). Edited fields go back to their earlier values; a link the change created is decommissioned and an override it created is ended. It is refused if the change was already reverted, if it created racks, panels, positions or ports, if anything in it has changed since (revert the newest change first), or if a database rule refuses the result.
 
 ## Building structure
 

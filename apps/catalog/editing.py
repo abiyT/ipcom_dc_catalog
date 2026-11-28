@@ -28,7 +28,7 @@ from . import rules
 from . import services as catalog
 from .elevation import ROLE_ORDER
 from .history import change_reason
-from .models import MEDIA_TRUNK, TRUNK_PORTS, Link, Port, Room, TrunkPosition
+from .models import MEDIA_TRUNK, TRUNK_PORTS, Link, Port, PortOverride, Room, TrunkPosition
 
 LINK_ID = re.compile(r"^L(\d+)$", re.IGNORECASE)
 PORT_LABEL = re.compile(r"^(?P<position>.+-(?:FPP|CPP)\d{2}-\d{2})-P(?P<number>\d{2})$")
@@ -453,10 +453,45 @@ def link_override(request, link_id):
             "link": link,
             "ends": ends(link),
             "ports": range(1, top + 1),
-            "overrides": link.port_overrides.order_by("a_port"),
+            "overrides": link.port_overrides.order_by("-active", "a_port", "pk"),
             "a_port": a_port,
             "b_port": b_port,
             "reason": request.POST.get("reason", ""),
+            "cancel_url": link_url(link),
+        },
+        errors,
+    )
+
+
+@never_cache
+@admin_required
+@require_http_methods(["POST"])
+def override_end(request, link_id, pk):
+    """End one active override on a live link, with a reason (S12 A1)."""
+    link = link_or_404(link_id)
+    override = get_object_or_404(PortOverride, pk=pk, link=link, active=True)
+    errors: list[str] = []
+    reason = reason_of(request, errors)
+    if not errors:
+        with transaction.atomic(), change_reason(reason, user=request.user):
+            catalog.end_port_override(override)
+        messages.success(
+            request,
+            f"Override ended on {link.link_id}: "
+            f"A-P{override.a_port:02d} → B-P{override.b_port:02d}.",
+        )
+        return redirect(reverse("catalog:link_override", args=[link.link_id]))
+    top = TRUNK_PORTS[link.trunk_type]
+    return respond(
+        request,
+        "catalog/link_override.html",
+        {
+            "link": link,
+            "ends": ends(link),
+            "ports": range(1, top + 1),
+            "overrides": link.port_overrides.order_by("-active", "a_port", "pk"),
+            "ending": override.pk,
+            "end_reason": request.POST.get("reason", ""),
             "cancel_url": link_url(link),
         },
         errors,

@@ -33,7 +33,12 @@ LINK_FIELDS = [
     ("source_cell", "Source cell"),
 ]
 PORT_FIELDS = [("condition", "Condition"), ("note", "Note")]
-OVERRIDE_FIELDS = [("a_port", "End A port"), ("b_port", "End B port"), ("reason", "Reason")]
+OVERRIDE_FIELDS = [
+    ("a_port", "End A port"),
+    ("b_port", "End B port"),
+    ("reason", "Reason"),
+    ("active", "State"),
+]
 
 
 def show_date(value: datetime.date | None) -> str:
@@ -184,6 +189,8 @@ def _show(field_name: str, value, endpoint_labels: dict[int, str]) -> str:
         return show_date(value)
     if field_name in ("a_port", "b_port"):
         return f"P{value:02d}"
+    if field_name == "active":
+        return "Active" if value else "Ended"
     if field_name == "media":
         return Media(value).label
     return str(value)
@@ -228,7 +235,7 @@ def link_page(link: Link) -> LinkPage:
     end_positions = [end.position for end in page.ends]
     ports = list(Port.objects.filter(position__in=end_positions).order_by("position_id", "number"))
     ports_at = {(port.position_id, port.number): port for port in ports}
-    overrides = list(PortOverride.objects.filter(link=link).order_by("a_port"))
+    overrides = list(PortOverride.objects.filter(link=link, active=True).order_by("a_port"))
     pairs = [(o.a_port, o.b_port) for o in overrides]
     override_by_a = {o.a_port: o for o in overrides}
 

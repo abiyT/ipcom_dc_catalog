@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Change history{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/history.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:site' CATALOG_SITE %}">{{ CATALOG_SITE }}</a> / <b>History</b></p>
+<div class="page-title page-title-row">
+  <div>
+    <h1>Change history</h1>
+    <p class="sub">Every create, edit, decommission and revert, kept for the life of the system</p>
+  </div>
+  <a class="btn" href="{{ export_url }}" data-export="csv">Export CSV</a>
+</div>
+
+<form class="panel history-filters" method="get" action="{% url 'catalog:history' %}" role="search" aria-label="Filter changes" data-filters>
+  <div class="field">
+    <label for="f-user">User</label>
+    <select id="f-user" name="user"><option value="">All</option>{% for u in users %}<option value="{{ u.username }}"{% if u.username == filters.user %} selected{% endif %}>{{ u.full_name|default:u.username }}</option>{% endfor %}</select>
+  </div>
+  <div class="field">
+    <label for="f-period">Date</label>
+    <select id="f-period" name="period">{% for value, label in periods %}<option value="{{ value }}"{% if value == filters.period %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </div>
+  <div class="field field-dates">
+    <span class="field-label" id="f-range">Or from – to</span>
+    <span class="date-range" role="group" aria-labelledby="f-range">
+      <input type="date" name="from" value="{{ filters.date_from }}" aria-label="From date">
+      <input type="date" name="to" value="{{ filters.date_to }}" aria-label="To date">
+    </span>
+  </div>
+  <div class="field">
+    <label for="f-rack">Rack</label>
+    <select id="f-rack" name="rack"><option value="">Any</option>{% for rack in racks %}<option value="{{ rack.label }}"{% if rack.label == filters.rack %} selected{% endif %}>{{ rack.label }}</option>{% endfor %}</select>
+  </div>
+  <div class="field">
+    <label for="f-link">Link ID</label>
+    <input id="f-link" name="link" type="text" value="{{ filters.link }}" placeholder="L0298" autocomplete="off" class="mono">
+  </div>
+  <div class="field">
+    <label for="f-action">Action</label>
+    <select id="f-action" name="action"><option value="">All</option>{% for value, label in actions %}<option value="{{ value }}"{% if value == filters.action %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </div>
+  <div class="filter-actions">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if filters.active %}<a class="btn" href="{% url 'catalog:history' %}">Clear</a>{% endif %}
+  </div>
+</form>
+{% if filters.problems %}<div class="form-error" role="alert">{% for p in filters.problems %}<p>{{ p }}</p>{% endfor %}</div>{% endif %}
+
+<div class="history-layout{% if detail %} has-drawer{% endif %}">
+  <section class="panel history-list" aria-labelledby="list-heading">
+    <h2 id="list-heading" class="visually-hidden">Changes</h2>
+    <p class="muted history-count" data-count="{{ page.paginator.count }}">{{ page.paginator.count }} change{{ page.paginator.count|pluralize }}{% if page.paginator.num_pages > 1 %} · page {{ page.number }} of {{ page.paginator.num_pages }}{% endif %}</p>
+    {% if rows %}
+    <table class="history-table">
+      <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Object</th><th scope="col">Reason</th></tr></thead>
+      <tbody>
+        {% for c in rows %}
+        <tr data-change="{{ c.pk }}" data-action-name="{{ c.action }}"{% if detail and detail.change.pk == c.pk %} aria-current="true" class="row-open"{% endif %}>
+          <td><a class="row-link" href="{% url 'catalog:history' %}{{ filters.query }}{% if filters.query %}&amp;{% else %}?{% endif %}change={{ c.pk }}{% if page.number > 1 %}&amp;page={{ page.number }}{% endif %}" data-open="{{ c.pk }}"><time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M Y H:i" }}</time><span class="visually-hidden"> · open change #{{ c.pk }}</span></a></td>
+          <td>{{ c.user.full_name|default:c.user.username|default:"System" }}</td>
+          <td><span class="action-name">{{ c.get_action_display }}</span>{% if c.reverted_by_change %} <span class="tag" data-reverted>Reverted</span>{% endif %}</td>
+          <td class="mono">{{ c.subject }}</td>
+          <td>{{ c.reason }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if page.has_other_pages %}
+    <nav class="pager" aria-label="Pages">
+      {% if page.has_previous %}<a class="btn" href="{% url 'catalog:history' %}{{ filters.query }}{% if filters.query %}&amp;{% else %}?{% endif %}page={{ page.previous_page_number }}" rel="prev">Newer</a>{% endif %}
+      {% if page.has_next %}<a class="btn" href="{% url 'catalog:history' %}{{ filters.query }}{% if filters.query %}&amp;{% else %}?{% endif %}page={{ page.next_page_number }}" rel="next">Older</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <p class="empty" data-empty>No changes match{% if filters.active %} these filters{% endif %}.</p>
+    {% endif %}
+  </section>
+  {% if detail %}{% include "catalog/_change_drawer.html" %}{% endif %}
+</div>
+{% endblock %}

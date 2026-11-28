@@ -1,0 +1,219 @@
+/*
+  Change log (S12, WF-10). Before and after are separate labelled columns, never shown by colour
+  alone; "Created", "Reverted" and "Admin" are written tags.
+*/
+
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.history-filters .field {
+  min-width: 150px;
+  margin: 0;
+}
+
+.history-filters select,
+.history-filters input[type="text"],
+.history-filters input[type="date"] {
+  min-height: var(--control-height);
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.date-range {
+  display: flex;
+  gap: 6px;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.history-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.history-layout.has-drawer {
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+}
+
+@media (max-width: 980px) {
+  .history-layout.has-drawer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.history-count {
+  margin: 0 0 8px;
+}
+
+.history-table,
+.before-after {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history-table th,
+.history-table td,
+.before-after th,
+.before-after td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.history-table thead th,
+.before-after thead th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.history-table tbody tr:hover,
+.history-table tr.row-open {
+  background: var(--raised);
+}
+
+/* The open row is marked with a bar and aria-current, not only a tint. */
+.history-table tr.row-open td:first-child {
+  box-shadow: inset 3px 0 0 var(--action);
+}
+
+.row-link {
+  color: var(--ink);
+}
+
+.action-name {
+  font-weight: 600;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0 7px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.admin-tag {
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pager {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.empty {
+  margin: 12px 0;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ drawer */
+.change-drawer {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.drawer-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.drawer-meta,
+.drawer-reason,
+.drawer-racks {
+  margin: 0;
+}
+
+.drawer-reason {
+  font-style: italic;
+}
+
+.drawer-objects {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.object {
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.object-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.before-after .before {
+  color: var(--muted);
+}
+
+.before-after .after {
+  font-weight: 600;
+}
+
+.drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------ site overview card */
+.recent-changes table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.recent-changes th,
+.recent-changes td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}

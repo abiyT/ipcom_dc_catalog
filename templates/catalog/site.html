@@ -3,7 +3,8 @@
 
 {% block title %}{{ site.code }} · Site overview{% endblock %}
 {% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
-<link rel="stylesheet" href="{% static 'css/overview.css' %}">{% endblock %}
+<link rel="stylesheet" href="{% static 'css/overview.css' %}">
+<link rel="stylesheet" href="{% static 'css/history.css' %}">{% endblock %}
 
 {% block content %}
 <p class="crumbs mono"><b>{{ site.code }}</b></p>
@@ -61,5 +62,22 @@
     </article>
     {% endfor %}
   </div>
+</section>
+
+<section class="panel recent-changes" aria-labelledby="recent-heading" data-recent>
+  <div class="rooms-head">
+    <h2 id="recent-heading">Recent changes</h2>
+    <a href="{% url 'catalog:history' %}" data-action="open-history">Open history</a>
+  </div>
+  {% if recent_changes %}
+  <table>
+    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Change</th><th scope="col">Object</th></tr></thead>
+    <tbody>
+      {% for c in recent_changes %}
+      <tr data-change="{{ c.pk }}"><td><a href="{% url 'catalog:history' %}?change={{ c.pk }}&amp;period=all"><time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M H:i" }}</time></a></td><td>{{ c.user.full_name|default:c.user.username|default:"System" }}</td><td>{{ c.get_action_display }}</td><td class="mono">{{ c.subject }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No changes yet.</p>{% endif %}
 </section>
 {% endblock %}

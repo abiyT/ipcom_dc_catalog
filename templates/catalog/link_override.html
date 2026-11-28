@@ -14,7 +14,21 @@
 <section class="panel stack" aria-labelledby="existing-heading">
   <h2 id="existing-heading" class="edit-heading">Overrides on this link</h2>
   {% if overrides %}
-  <ul class="edit-list">{% for o in overrides %}<li class="mono" data-override="A-P{{ o.a_port|stringformat:'02d' }}">A-P{{ o.a_port|stringformat:"02d" }} → B-P{{ o.b_port|stringformat:"02d" }} <span class="muted">· {{ o.reason }}</span></li>{% endfor %}</ul>
+  <ul class="override-list">{% for o in overrides %}
+    <li class="override-row{% if not o.active %} override-ended{% endif %}" data-override="A-P{{ o.a_port|stringformat:'02d' }}" data-state="{% if o.active %}active{% else %}ended{% endif %}">
+      <span class="mono">A-P{{ o.a_port|stringformat:"02d" }} → B-P{{ o.b_port|stringformat:"02d" }}</span>
+      <span class="override-state">{% if o.active %}Active{% else %}Ended{% endif %}</span>
+      <span class="muted">· {{ o.reason }}</span>
+      {% if o.active %}
+      <form method="post" action="{% url 'catalog:override_end' link.link_id o.pk %}" class="override-end">
+        {% csrf_token %}
+        <label class="visually-hidden" for="end-reason-{{ o.pk }}">Reason for ending A-P{{ o.a_port|stringformat:"02d" }}</label>
+        <input id="end-reason-{{ o.pk }}" name="reason" type="text" placeholder="Reason for ending" value="{% if ending == o.pk %}{{ end_reason }}{% endif %}" required autocomplete="off">
+        <button type="submit" class="btn" data-action="end-override">End</button>
+      </form>
+      {% endif %}
+    </li>{% endfor %}
+  </ul>
   {% else %}<p class="muted">None: every port meets the same number at the other end.</p>{% endif %}
 </section>
 <section class="panel">
