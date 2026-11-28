@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Exports{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/exports.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{% url 'catalog:site' site.code %}">{{ site.code }}</a> / <b>Exports</b></p>
+<div class="page-title">
+  <h1>Exports</h1>
+  <p class="sub">Excel stays an export only. Everything can be downloaded at any time.</p>
+</div>
+
+<div class="export-cards">
+  <section class="panel export-card" aria-labelledby="links-heading" data-card="links">
+    <h2 id="links-heading">Link list</h2>
+    <p>Every link with both ends, trunk details and status. Same format as the import, so it re-imports without loss.</p>
+    <p class="muted">Site <span class="mono">{{ site.code }}</span></p>
+    <div class="export-actions">
+      <a class="btn btn-primary" href="{% url 'catalog:export_links_xlsx' %}" data-download="links-xlsx">Download Excel</a>
+      <a class="btn" href="{% url 'catalog:export_links_csv' %}" data-download="links-csv">CSV</a>
+    </div>
+  </section>
+
+  <section class="panel export-card" aria-labelledby="grid-heading" data-card="grid">
+    <h2 id="grid-heading">Rack elevation · grid</h2>
+    <p>The layout of the old Excel workbook, generated from the data: the whole site as it was, or any one rack.</p>
+    <form method="get" action="{% url 'catalog:export_choose' %}" class="export-form">
+      <input type="hidden" name="what" value="grid">
+      <label for="grid-target">Rack</label>
+      <select id="grid-target" name="target" data-choices="grid">
+        <option value="site">Whole site ({{ site.code }}, old workbook layout)</option>
+        {% for rack in racks %}<option value="rack-{{ rack.pk }}">{{ rack.label }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary" data-download="grid">Download Excel</button>
+    </form>
+  </section>
+
+  <section class="panel export-card" aria-labelledby="drawing-heading" data-card="drawing">
+    <h2 id="drawing-heading">Rack elevation · drawing</h2>
+    <p>Front view to U scale, Print theme, one A4 page per rack.</p>
+    <form method="get" action="{% url 'catalog:export_choose' %}" class="export-form">
+      <input type="hidden" name="what" value="pdf">
+      <label for="pdf-target">Rack or room</label>
+      <select id="pdf-target" name="target" data-choices="pdf">
+        <optgroup label="Rooms (one page per rack)">{% for room in rooms %}<option value="room-{{ room.pk }}">{{ room.site.code }}-{{ room.code }}</option>{% endfor %}</optgroup>
+        <optgroup label="Racks">{% for rack in racks %}<option value="rack-{{ rack.pk }}">{{ rack.label }}</option>{% endfor %}</optgroup>
+      </select>
+      <button type="submit" class="btn btn-primary" data-download="pdf">Download PDF</button>
+    </form>
+  </section>
+
+  <section class="panel export-card" aria-labelledby="util-heading" data-card="utilisation">
+    <h2 id="util-heading">Utilisation</h2>
+    <p>Positions and ports by panel, rack, room and site.</p>
+    <div class="export-actions">
+      <a class="btn btn-primary" href="{% url 'catalog:utilisation_xlsx' %}" data-download="utilisation-xlsx">Download Excel</a>
+      <a class="btn" href="{% url 'catalog:utilisation_csv' %}" data-download="utilisation-csv">CSV</a>
+      <a href="{% url 'catalog:utilisation' %}">Open the report</a>
+    </div>
+  </section>
+
+  <section class="panel export-card" aria-labelledby="history-heading" data-card="history">
+    <h2 id="history-heading">Change history</h2>
+    <p>The change log with who, when and why; filter it on the History page first to export part of it.</p>
+    <div class="export-actions">
+      <a class="btn btn-primary" href="{% url 'catalog:history_csv' %}" data-download="history-csv">Download CSV</a>
+      <a href="{% url 'catalog:history' %}">Open history</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

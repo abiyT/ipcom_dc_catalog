@@ -1,16 +1,22 @@
 """A small XLSX writer on the standard library (S09 A3).
 
 Writes plain worksheets: strings as inline strings, int and float as numbers, None or "" as an
-empty cell, and the first row of each sheet in bold. It is enough for report tables; S13 may
-reuse it or replace it with a library.
+empty cell, and the first row of each sheet in bold. It is enough for report tables and the
+S13 exports. The same data always gives the same bytes (fixed zip timestamps), so an export can
+be compared with an earlier one. `read_sheet` reads the first sheet back (S13: the import
+reads .xlsx).
 
     data = workbook([("Utilisation", rows), ("Spare positions", spare_rows)])
+    data = workbook([("DC01", rows, {"bold_rows": {1, 60}})])
+    rows = read_sheet(data)
 """
 
 from __future__ import annotations
 
 import io
+import re
 import zipfile
+from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
 CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -64,14 +70,14 @@ def _widths(rows: list[list]) -> list[int]:
     return [min(max(w + 2, 8), 60) for w in widths]
 
 
-def _sheet(rows: list[list]) -> str:
+def _sheet(rows: list[list], bold_rows=frozenset({1})) -> str:
     cols = "".join(
         f'<col min="{i}" max="{i}" width="{w}" customWidth="1"/>'
         for i, w in enumerate(_widths(rows), start=1)
     )
     body = []
     for r, row in enumerate(rows, start=1):
-        style = 1 if r == 1 else 0
+        style = 1 if r in bold_rows else 0
         cells = "".join(_cell(f"{column_name(c)}{r}", v, style) for c, v in enumerate(row))
         body.append(f'<row r="{r}">{cells}</row>')
     return (
@@ -111,9 +117,23 @@ def _override(part: str, kind: str) -> str:
     return f'<Override PartName="{part}" ContentType="{SHEET_TYPES}.{kind}+xml"/>'
 
 
-def workbook(sheets: list[tuple[str, list[list]]]) -> bytes:
-    """An .xlsx file with one worksheet per (name, rows) pair, in order."""
-    names = [sheet_name(name) for name, _ in sheets]
+# Fixed timestamp for every part, so the same data gives the same file.
+STAMP = (2026, 1, 1, 0, 0, 0)
+
+
+def _part(package: zipfile.ZipFile, name: str, text: str) -> None:
+    info = zipfile.ZipInfo(name, date_time=STAMP)
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.external_attr = 0o600 << 16
+    package.writestr(info, text)
+
+
+def workbook(sheets: list[tuple]) -> bytes:
+    """An .xlsx file with one worksheet per (name, rows) or (name, rows, options), in order.
+
+    Options: "bold_rows", the row numbers shown in bold (default: the first row).
+    """
+    names = [sheet_name(sheet[0]) for sheet in sheets]
     n = len(sheets)
     rels_type = "application/vnd.openxmlformats-package.relationships+xml"
     content_types = (
@@ -152,11 +172,95 @@ def workbook(sheets: list[tuple[str, list[list]]]) -> bytes:
     )
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as package:
-        package.writestr("[Content_Types].xml", content_types)
-        package.writestr("_rels/.rels", root_rels)
-        package.writestr("xl/workbook.xml", book)
-        package.writestr("xl/_rels/workbook.xml.rels", book_rels)
-        package.writestr("xl/styles.xml", _STYLES)
-        for i, (_, rows) in enumerate(sheets, start=1):
-            package.writestr(f"xl/worksheets/sheet{i}.xml", _sheet(rows))
+        _part(package, "[Content_Types].xml", content_types)
+        _part(package, "_rels/.rels", root_rels)
+        _part(package, "xl/workbook.xml", book)
+        _part(package, "xl/_rels/workbook.xml.rels", book_rels)
+        _part(package, "xl/styles.xml", _STYLES)
+        for i, sheet in enumerate(sheets, start=1):
+            options = sheet[2] if len(sheet) > 2 else {}
+            bold = frozenset(options.get("bold_rows", {1}))
+            _part(package, f"xl/worksheets/sheet{i}.xml", _sheet(sheet[1], bold))
     return buffer.getvalue()
+
+
+# ---------------------------------------------------------------- reading (S13)
+
+NS = {"m": MAIN}
+RELS_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+CELL_REF = re.compile(r"^([A-Z]+)(\d+)$")
+
+
+def column_index(letters: str) -> int:
+    """A → 0, Z → 25, AA → 26."""
+    index = 0
+    for ch in letters:
+        index = index * 26 + ord(ch) - 64
+    return index - 1
+
+
+def _xml(package: zipfile.ZipFile, name: str):
+    return ElementTree.fromstring(package.read(name))
+
+
+def _plain(node) -> str:
+    """All text in a string item or inline string (rich text runs joined)."""
+    return "".join(t.text or "" for t in node.iter(f"{{{MAIN}}}t"))
+
+
+def _number_text(raw: str) -> str:
+    """A stored number as Excel shows it plainly: 12 not 12.0, 12.5 stays 12.5."""
+    try:
+        value = float(raw)
+    except ValueError:
+        return raw
+    if value.is_integer() and abs(value) < 1e15:
+        return str(int(value))
+    return repr(value)
+
+
+def read_sheet(data: bytes) -> list[list[str]]:
+    """The first worksheet of an .xlsx file as rows of text (empty cells as "").
+
+    Reads shared strings, inline strings, formula results, booleans and numbers. Raises
+    zipfile.BadZipFile, KeyError or ValueError for a file that isn't a readable workbook.
+    """
+    with zipfile.ZipFile(io.BytesIO(data)) as package:
+        book = _xml(package, "xl/workbook.xml")
+        first = book.find("m:sheets/m:sheet", NS)
+        if first is None:
+            raise ValueError("The workbook has no sheets.")
+        rels = _xml(package, "xl/_rels/workbook.xml.rels")
+        target = next(r.get("Target") for r in rels if r.get("Id") == first.get(RELS_NS))
+        target = target.lstrip("/")
+        path = target if target.startswith("xl/") else f"xl/{target}"
+        shared = []
+        if "xl/sharedStrings.xml" in package.namelist():
+            shared = [_plain(item) for item in _xml(package, "xl/sharedStrings.xml")]
+        sheet = _xml(package, path)
+
+    rows: dict[int, dict[int, str]] = {}
+    for row in sheet.iter(f"{{{MAIN}}}row"):
+        for cell in row.findall("m:c", NS):
+            match = CELL_REF.match(cell.get("r", ""))
+            if not match:
+                continue
+            kind = cell.get("t", "n")
+            value_node = cell.find("m:v", NS)
+            raw = value_node.text if value_node is not None and value_node.text else ""
+            if kind == "s":
+                text = shared[int(raw)] if raw else ""
+            elif kind == "inlineStr":
+                inline = cell.find("m:is", NS)
+                text = _plain(inline) if inline is not None else ""
+            elif kind in ("str", "e"):
+                text = raw
+            elif kind == "b":
+                text = "TRUE" if raw == "1" else "FALSE"
+            else:
+                text = _number_text(raw) if raw else ""
+            rows.setdefault(int(match[2]), {})[column_index(match[1])] = text
+    if not rows:
+        return []
+    width = max(max(cells) for cells in rows.values()) + 1
+    return [[rows.get(r, {}).get(c, "") for c in range(width)] for r in range(1, max(rows) + 1)]

@@ -1,10 +1,10 @@
 # S13 · Exports
 
-Status: locked
-Plan version: 1
+Status: shipped
+Plan version: 2
 Depends on: S04, S03
 Locked: 2026-11-28 by Abiy
-Shipped: —
+Shipped: 2026-11-28 · tag slice/S13
 
 ## Goal
 
@@ -107,32 +107,34 @@ An export, imported again, changes nothing, and exporting again gives an identic
 
 ## Steps
 
-- [ ] **1. Trunk details in the import format.**
+- [x] **1. Trunk details in the import format.**
   - Optional columns `cable_id`, `length_m`, `polarity`, `install_date`, read and checked like the S11 forms, stored on created links and compared for existing ones.
   - Position duplicates within a file count only planned and active rows.
   - The template has 15 columns; `docs/import-format.md` is updated.
 
-  Files: `apps/imports/{fileformat,services,views}.py`, `docs/import-format.md`. Done when: QA-01 and QA-02 pass. QA: S13-QA-01, S13-QA-02
-- [ ] **2. Link list export.** `apps/catalog/exports.py`: rows in the import format; CSV and XLSX downloads named `DC01-links-<date>.csv` / `.xlsx`; the XLSX writer gets fixed zip timestamps so output is deterministic. Files: `apps/catalog/{exports,views,urls}.py`, `apps/core/xlsx.py`. Done when: QA-03 passes. QA: S13-QA-03
-- [ ] **3. Import reads `.xlsx`.**
+  - (v2) The shipped S03-QA-17 check of the template header is narrowed to its first 11 columns.
+
+  Files: `apps/imports/{fileformat,services,views}.py`, `docs/import-format.md`, `tests/slices/test_s03_import.py`, `docs/slices/S03-site-build-and-import.md`. Done when: QA-01, QA-02 and the amended S03-QA-17 pass. QA: S13-QA-01, S13-QA-02
+- [x] **2. Link list export.** `apps/catalog/exports.py`: rows in the import format; CSV and XLSX downloads named `DC01-links-<date>.csv` / `.xlsx`; the XLSX writer gets fixed zip timestamps so output is deterministic. Files: `apps/catalog/{exports,views,urls}.py`, `apps/core/xlsx.py`. Done when: QA-03 passes. QA: S13-QA-03
+- [x] **3. Import reads `.xlsx`.**
   - `apps/core/xlsx.py` gains `read_sheet(data)` (standard library: zip and XML).
   - The import recognises an `.xlsx` upload (by its zip signature), turns its first sheet into rows, and stores the sheet as CSV text with the file's SHA-256.
   - A broken or unknown file gives a plain error.
   - The upload page accepts `.csv` and `.xlsx`.
 
   Files: `apps/core/xlsx.py`, `apps/imports/{services,fileformat,views}.py`, `templates/imports/upload.html`. Done when: QA-04 passes. QA: S13-QA-04
-- [ ] **4. Round trip.** Export → commit import → export, for CSV and for XLSX, after re-patching, decommissioning, adding a planned link and recording trunk details; the second file must be identical to the first. Files: `tests/slices/test_s13_exports.py`. Done when: QA-05 passes. QA: S13-QA-05
-- [ ] **5. Site grid in the old layout.** Row and column mapping from the source cells (top block row = 44 − U, bottom block row = 103 − U; pod and rack column offsets), headers, U and panel columns, cell text and column widths; file `DC01-grid-<date>.xlsx`. Files: `apps/catalog/exports.py`, `apps/core/xlsx.py` (column widths, if needed). Done when: QA-06 passes. QA: S13-QA-06
-- [ ] **6. Single-rack grid.** Any rack, U rows from the top, panel code, positions 01–04; file `DC01-P03-IT07-grid-<date>.xlsx`. Files: `apps/catalog/exports.py`, views, URLs. Done when: QA-07 passes. QA: S13-QA-07
-- [ ] **7. Rack elevation PDF.** A4 page per rack in the Print theme with the built-in PDF writer: frame, U scale, panels, position boxes with link ID and far end, spare dashed, planned marked, legend in words; rack and room downloads. Files: `apps/catalog/elevation_pdf.py`, views, URLs. Done when: QA-08 passes. QA: S13-QA-08
-- [ ] **8. Exports page and ways in.**
+- [x] **4. Round trip.** Export → commit import → export, for CSV and for XLSX, after re-patching, decommissioning, adding a planned link and recording trunk details; the second file must be identical to the first. Files: `tests/slices/test_s13_exports.py`. Done when: QA-05 passes. QA: S13-QA-05
+- [x] **5. Site grid in the old layout.** Row and column mapping from the source cells (top block row = 44 − U, bottom block row = 103 − U; pod and rack column offsets), headers, U and panel columns, cell text and column widths; file `DC01-grid-<date>.xlsx`. Files: `apps/catalog/exports.py`, `apps/core/xlsx.py` (column widths, if needed). Done when: QA-06 passes. QA: S13-QA-06
+- [x] **6. Single-rack grid.** Any rack, U rows from the top, panel code, positions 01–04; file `DC01-P03-IT07-grid-<date>.xlsx`. Files: `apps/catalog/exports.py`, views, URLs. Done when: QA-07 passes. QA: S13-QA-07
+- [x] **7. Rack elevation PDF.** A4 page per rack in the Print theme with the built-in PDF writer: frame, U scale, panels, position boxes with link ID and far end, spare dashed, planned marked, legend in words; rack and room downloads. Files: `apps/catalog/elevation_pdf.py`, views, URLs. Done when: QA-08 passes. QA: S13-QA-08
+- [x] **8. Exports page and ways in.**
   - `/exports/` with the WF-18 cards (rack and room choices, links to the S09 and S12 exports).
   - "Exports" in the navigation.
   - "Export Excel" and "Export PDF" on the rack elevation; "Export site (Excel)" on the site overview.
 
   Files: `templates/catalog/exports.html`, `static/css/exports.css`, `templates/includes/nav.html`, `templates/catalog/{rack_elevation,site}.html`. Done when: QA-09 passes. QA: S13-QA-09
-- [ ] **9. Viewers and speed.** Viewers download every export; query counts and times for each export. Files: `tests/slices/test_s13_exports.py`. Done when: QA-10 and QA-11 pass. QA: S13-QA-10, S13-QA-11
-- [ ] **10. Visual check.** Open the grids in a spreadsheet program and view the PDF at A4; re-import the Excel export through the Import page. Done when: QA-12 and QA-13 pass when tried locally. QA: S13-QA-12, S13-QA-13
+- [x] **9. Viewers and speed.** Viewers download every export; query counts and times for each export. Files: `tests/slices/test_s13_exports.py`. Done when: QA-10 and QA-11 pass. QA: S13-QA-10, S13-QA-11
+- [x] **10. Visual check.** Open the grids in a spreadsheet program and view the PDF at A4; re-import the Excel export through the Import page. Done when: QA-12 and QA-13 pass when tried locally. QA: S13-QA-12, S13-QA-13
 
 ## QA points
 
@@ -151,7 +153,7 @@ Downloads run as `tech.viewer` unless stated; imports run as `abiy.admin`. "Toda
 | S13-QA-07 | auto | Single-rack grid | `pytest -k s13_qa07` | `/exports/racks/<DC01-P03-IT07 id>/grid.xlsx` is named `DC01-P03-IT07-grid-<today>.xlsx`, with one sheet "DC01-P03-IT07". Header row: U, Panel, 01, 02, 03, 04. One row per U from 42 down to 1. U41 row: "FPP41", then "DC01-P03-IT07-FPP41-01 -> DC01-P03-NT01-FPP36-01" (L0298), and so on to -04. U39 row: "CPP39" with 4 copper positions. Empty U rows have only the U. The TR01-CR01 sheet has the FPP13 row with -02 to -04 "-> spare". | FR-12 (rack elevation to Excel) |
 | S13-QA-08 | auto | Rack elevation PDF | `pytest -k s13_qa08` | `/exports/racks/<P03-IT07 id>/elevation.pdf` is `application/pdf`, named `DC01-P03-IT07-elevation-<today>.pdf`, 1 A4 page. Its text includes "DC01-P03-IT07", "IT rack", "FPP41", "Fiber", "L0298", "DC01-P03-NT01-FPP36-01", "CPP39" and "Copper". The P03-NT01 PDF shows FPP30-04 as "Spare". After adding a planned link, its positions read "Planned". `/exports/rooms/<P03 id>/elevation.pdf` has 11 pages, NT01 first. The file passes a PDF syntax check (qpdf, as in S10). | FR-12 (rack elevation to PDF); design (Print theme, not colour alone) |
 | S13-QA-09 | auto | Exports page and ways in | `pytest -k s13_qa09` | `/exports/` (viewer, 200) has "Exports" and cards Link list (Excel, CSV links), Rack elevation · grid (Whole site plus every rack, 46 choices), Rack elevation · drawing (46 racks and 6 rooms), Utilisation (links to `/utilisation/export.xlsx` and `.csv`) and Change history (link to `/history/export.csv`). "Exports" is in the navigation, marked current on that page. The P03-IT07 elevation has "Export Excel" → its grid and "Export PDF" → its PDF. The site overview has "Export site (Excel)" → `/exports/grid.xlsx`. | WF-18; WF-04; WF-02 |
-| S13-QA-10 | auto | Everyone can export, nobody changes anything | `pytest -k s13_qa10` | As `tech.viewer`, every export URL above returns 200, and POST returns 405 on each. An unknown rack or room id returns 404. Downloading changes nothing: no new change in the change log and no new import batch. | PRD roles (viewers export); go-live (a viewer cannot change data) |
+| S13-QA-10 | auto | Everyone can export, nobody changes anything | `pytest -k s13_qa10` | As `tech.viewer`, every export URL above returns 200, ~~and POST returns 405 on each~~ and POST is refused with 403 (the S01 write guard); as `abiy.admin`, POST returns 405 (v2). An unknown rack or room id returns 404. Downloading changes nothing: no new change in the change log and no new import batch. | PRD roles (viewers export); go-live (a viewer cannot change data) |
 | S13-QA-11 | auto | Speed | `pytest -k s13_qa11` | Each of these uses at most 20 database queries: the link list CSV and XLSX, the site grid, the P03-IT07 grid and PDF, and the exports page. Each takes under 1 second, except the P03 room PDF (11 racks), which takes under 2 seconds. | NFR Performance |
 | S13-QA-12 | manual | Grids look like the old workbook | 1. Download "Export site (Excel)" and open it in Excel (or LibreOffice). 2. If `Rack_Elivation_Revised.xlsx` is at hand, open it next to it. 3. Download the Excel grid of DC01-P03-IT07. | The site grid has the old layout: the same cells hold the same positions (C2, D2 … X101), rack names on top, U and panel at the left, text readable without widening columns. The rack grid shows U42 to U1 with FPP41 and CPP39 rows. Neither file shows a repair or warning message when opened. | WF-18 note 2; FR-12 |
 | S13-QA-13 | manual | PDF on paper and Excel re-import in the app | 1. Download "Export PDF" for DC01-P03-NT01 and view or print it at A4, 100%. 2. On Admin → Import, upload the downloaded link list `.xlsx`. | The PDF fits one A4 page, is readable in black and white (media written, spare dashed and labelled), and shows every panel with its far ends. The upload's dry run shows all rows valid, 0 errors, and the commit reports 0 created and every row unchanged. | Go-live acceptance (an Excel export re-imports with no changes); design (Print theme) |
@@ -182,14 +184,58 @@ Standard gates (lint, Django checks, migrations check, full test suite, image bu
 
 ## Approvals
 
+- 2026-11-28 v2 amendment approved by Abiy (shipped S03-QA-17 narrowed to the first 11 template columns; S13-QA-10's POST expectation corrected)
 - 2026-11-28 v1 approved and locked by Abiy (import reads .xlsx; trunk-detail columns in the link list; site grid in the old layout plus any single rack)
 
 ## Amendments
 
-None yet.
+### v2 · 2026-11-28 · S03-QA-17 narrowed; S13-QA-10 corrected (approved)
+
+- **Reason:**
+  - Shipped S03-QA-17 checks that `/import/template.csv` has exactly the 11 original columns. This slice adds the four trunk-detail columns to the template (S13-QA-01), so that check would fail.
+  - S13-QA-10 expected viewers' POSTs to return 405. The S01 write guard refuses every viewer write with 403 before the view runs.
+- **Change:**
+  - S03-QA-17 checks that the template starts with the 11 columns, in order. The old wording is struck through in the S03 plan, not deleted.
+  - S13-QA-10: viewers' POSTs are refused with 403, and administrators' POSTs get 405. The old wording is struck through.
+- **Steps:** step 1 also updates `tests/slices/test_s03_import.py` and the S03 plan row. No step added.
+- **Data:** none. **Effect on work done:** none.
 
 ## Out-of-plan findings
 
+- 2026-11-28 · Shipped S03-QA-17 requires the template header to be exactly the 11 columns (see amendment v2, approved).
+
 ## Work log
 
+- 2026-11-28 · started
+- 2026-11-28 · step 1 · import format: optional columns `cable_id`, `length_m`, `polarity`, `install_date`, checked (plain messages as in QA-01), stored on new links and compared for existing ones only when the column is in the file; position duplicates in a file count only planned and active rows; template with 15 columns; upload form accepts .csv and .xlsx; `docs/import-format.md` updated; S03-QA-17 narrowed (amendment v2) · `apps/imports/{fileformat,services,forms}.py`, `templates/imports/upload.html`, `docs/import-format.md`, `tests/slices/test_s03_import.py`
+- 2026-11-28 · step 2 · `apps/catalog/exports.py` link list: header of 15 columns, rows in link-number order with type worked out from the rack roles, full trunk names, `active`/`planned`/`decommissioned`, full labels; CSV with byte-order mark and CRLF, XLSX sheet "Links"; the XLSX writer now uses fixed zip timestamps (same data, same bytes) and can bold chosen rows · `apps/catalog/{exports,export_views,urls}.py`, `apps/core/xlsx.py`
+- 2026-11-28 · step 3 · `xlsx.read_sheet` (standard library: shared and inline strings, numbers shown plainly, booleans, formula results); the import recognises a workbook by its zip signature, keeps the sheet as CSV text and the SHA-256 of the file; an .xlsx that isn't a workbook gives "This is not an Excel workbook (.xlsx) or a CSV file." Checked locally that LibreOffice opens our workbooks and that the reader reads a LibreOffice-saved one · `apps/core/xlsx.py`, `apps/imports/fileformat.py`
+- 2026-11-28 · step 4 · round trip test for CSV and XLSX after a re-patch, a decommission, a planned link and trunk details: 0 created, 379 unchanged, no change in the change log, identical second export · `tests/slices/test_s13_exports.py`
+- 2026-11-28 · step 5 · site grid in the old layout (`GRID_BLOCKS`: top rows = 44 − U, bottom rows = 103 − U, NT01/NT02 column offsets per pod; headers on rows 1 and 60; U and panel in A–B); checked that the mapping holds for all 372 source cells · `apps/catalog/exports.py`
+- 2026-11-28 · step 6 · single-rack grid for any rack (U rows from the top, panel, positions 01–04) · `apps/catalog/exports.py`
+- 2026-11-28 · step 7 · rack elevation PDF in the Print theme: one A4 page per rack, all U drawn, panel code and media in words, position boxes with link ID (and "Planned") and full far end, spare dashed with "Spare", legend in words; room PDF with network racks first; the PDF writer gained dashed strokes · `apps/catalog/elevation_pdf.py`, `apps/core/pdf.py`
+- 2026-11-28 · step 8 · Exports page (WF-18 cards: link list, grid with "Whole site" and 46 racks, drawing with 6 rooms and 46 racks, utilisation, change history; choices work without script through `/exports/choose/`); "Exports" in the navigation; "Export Excel" and "Export PDF" on the rack elevation; "Export site (Excel)" on the site overview · `apps/catalog/export_views.py`, `templates/catalog/exports.html`, `static/css/exports.css`, `templates/includes/nav.html`, `templates/catalog/{rack_elevation,site}.html`
+- 2026-11-28 · step 9 · tests for QA-01 to QA-11 (19 tests). QA-10 as amended in v2: viewers' POSTs 403 (S01 guard), administrators' 405 · `tests/slices/test_s13_exports.py`
+- 2026-11-28 · runs: run 1, lint, Django check and migrations check clean, S13 + S09 + S03-QA-17/18 points 33 of 33; run 2, full suite 237 of 237 (13 min); run 3, after a small PDF spacing change, lint clean and S13 points 19 of 19
+- 2026-11-28 · step 10 · browser check as `demo.admin`: Exports page matches WF-18; downloaded the DC01-P03-NT01 PDF: qpdf finds no syntax errors, rendered at A4 it shows U42–U1, FPP42–FPP30 "Fiber" and CPP09–CPP02 "Copper", link IDs and full far ends, FPP36-01 and FPP30-04 dashed "Spare", legend in words; the link ID and far-end lines in each box were a little close, so they got more room. Downloaded the site grid: LibreOffice opens it without a repair message; rack names on rows 1 and 60, U and panel in A–B, C2 "DC01-P01-NT01-FPP42-01 -> …". QA-12 (compare with the old workbook in Excel) and QA-13 (PDF on paper, .xlsx re-import on the Import page) are for the ship check
+- 2026-11-28 · ready
+
 ## QA record
+
+### QA run 2026-11-28 (plan v2) · PASSED
+
+| ID | Type | Result | Note |
+| --- | --- | --- | --- |
+| G0 | gate | pass | origin/main has no new commits (S12 and the S13 lock are on GitHub) |
+| G1 | gate | pass | only S13 files changed (plus the S03 test, amendment v2); secrets check empty; unpushed: plan(S13): amend v2 |
+| G2 | gate | pass | ruff check and format clean (124 files) |
+| G3 | gate | pass | no issues |
+| G4 | gate | pass | no changes detected; no new migrations (up to 0008) |
+| G5 | gate | pass | 237 passed in 15 min 27 s |
+| G6 | gate | pass | dev and prod images built |
+| Smoke | gate | pass | "Smoke check passed."; exports.css served |
+| S13-QA-01 to QA-11 | auto | pass | 19 passed in 12 s |
+| S13-QA-12 | manual | pass | checked by Claude on the shipped build as `demo.admin` (Abiy asked Claude to check); Excel is not available, so LibreOffice stood in, and `Rack_Elivation_Revised.xlsx` was not at hand for a side-by-side view. "Export site (Excel)" opened without a repair or warning message: rack names on rows 1 and 60, U and panel at the left (A2 "U42", B2 "FPP42"), C2 "DC01-P01-NT01-FPP42-01 -> DC01-P01-IT01-FPP41-01"; all 372 source cells were compared with `corrected_links.csv` by script, 0 mismatches. The DC01-P03-IT07 grid opened without a message: header U, Panel, 01…; rows U42 to U1; U41 "FPP41" with "DC01-P03-IT07-FPP41-01 -> DC01-P04-NT01-FPP30-04" (L0379 after the S12 checks) and U39 "CPP39" with "DC01-P03-IT07-CPP39-01 -> DC01-P03-NT01-CPP05-01"; text readable at default column widths. |
+| S13-QA-13 | manual | pass | checked by Claude (Abiy asked Claude to check): the DC01-P03-NT01 PDF passed qpdf, is 1 A4 page (595.28 × 841.89 pt) and was rendered in greyscale at 300 dpi: every panel with its type and its positions as "01 · L0294" plus the far end, spare positions dashed and labelled "01 · Spare" (FPP36-01), all readable in black and white. On Admin → Import, uploading `DC01-links-2026-11-28.xlsx` from `/exports/links.xlsx` gave import #3 with 381 rows · 381 valid · 0 errors; the commit reported "0 created · 381 unchanged". |
+
+No waivers. The development database has import #3 from this check, which changed no link.

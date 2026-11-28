@@ -10,7 +10,7 @@ Flate-compressed. Coordinates are PDF points (1/72 inch) from the bottom-left co
     page.text(72, 770, "Hello", font="Helvetica-Bold", size=14)
     data = doc.bytes()
 
-S13 can reuse it for the rack elevation PDF.
+S13 uses it for the rack elevation PDF (and adds dashed strokes).
 """
 
 from __future__ import annotations
@@ -71,6 +71,11 @@ class Page:
 
     def line_width(self, width: float) -> None:
         self.ops.append(f"{_number(width)} w")
+
+    def dash(self, on: float = 0, off: float = 0) -> None:
+        """Dashed strokes from now on (`dash()` with no arguments: solid again)."""
+        pattern = f"{_number(on)} {_number(off)}" if on else ""
+        self.ops.append(f"[{pattern}] 0 d")
 
     def rect(self, x: float, y: float, w: float, h: float, *, fill: bool = True) -> None:
         paint = "f" if fill else "S"

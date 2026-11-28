@@ -18,7 +18,7 @@
   <form method="post" enctype="multipart/form-data" class="stack" novalidate>
     {% csrf_token %}
     {% include "includes/field.html" with field=form.file %}
-    <p class="field-help">CSV in UTF-8 with the columns of <span class="mono">corrected_links.csv</span>. Up to 10 MB. Uploading runs a dry run; nothing is saved.</p>
+    <p class="field-help">CSV in UTF-8, or an Excel workbook (.xlsx, first sheet), with the columns of <span class="mono">corrected_links.csv</span> and optionally the trunk details (cable_id, length_m, polarity, install_date), as in the link list export. Up to 10 MB. Uploading runs a dry run; nothing is saved.</p>
     <div class="form-actions"><button type="submit" class="btn btn-primary">Upload and dry run</button></div>
   </form>
 </section>

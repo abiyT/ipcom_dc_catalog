@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import editing, history_views, views
+from . import editing, export_views, history_views, views
 
 app_name = "catalog"
 
@@ -32,6 +32,14 @@ urlpatterns = [
     path("qr/labels.pdf", views.qr_labels_pdf, name="qr_labels_pdf"),
     path("qr/address/", views.qr_address, name="qr_address"),
     path("utilisation/export.csv", views.utilisation_csv, name="utilisation_csv"),
+    path("exports/", export_views.exports_page, name="exports"),
+    path("exports/choose/", export_views.choose, name="export_choose"),
+    path("exports/links.csv", export_views.links_csv, name="export_links_csv"),
+    path("exports/links.xlsx", export_views.links_xlsx, name="export_links_xlsx"),
+    path("exports/grid.xlsx", export_views.site_grid, name="export_site_grid"),
+    path("exports/racks/<int:pk>/grid.xlsx", export_views.rack_grid, name="export_rack_grid"),
+    path("exports/racks/<int:pk>/elevation.pdf", export_views.rack_pdf, name="export_rack_pdf"),
+    path("exports/rooms/<int:pk>/elevation.pdf", export_views.room_pdf, name="export_room_pdf"),
     path("history/", history_views.history, name="history"),
     path("history/export.csv", history_views.history_csv, name="history_csv"),
     path("history/<int:pk>/revert/", history_views.history_revert, name="history_revert"),

@@ -13,6 +13,7 @@
   <p class="sub">{{ figures.pods }} pod{{ figures.pods|pluralize }} · {{ figures.telecom_rooms }} telecom room{{ figures.telecom_rooms|pluralize }} · {{ figures.rack_total }} rack{{ figures.rack_total|pluralize }}</p>
 </div>
 <div class="page-actions">
+  <a class="btn" href="{% url 'catalog:export_site_grid' %}" data-action="export-site">Export site (Excel)</a>
   <a class="btn" href="{% url 'catalog:qr_labels' %}?scope=site" data-action="print-labels">Print rack QR labels</a>
 </div>
 

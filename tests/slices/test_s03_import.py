@@ -459,7 +459,9 @@ def test_s03_qa17_csv_template_download(admin_client):
     assert response.status_code == 200
     assert response["Content-Type"].startswith("text/csv")
     first_line = response.content.decode("utf-8").splitlines()[0]
-    assert first_line == (
+    # Amended by S13 v2: the template now ends with the optional trunk-detail columns
+    # (checked by S13-QA-01); the 11 columns of the import format come first, in order.
+    assert first_line.startswith(
         "link_id,type,media,trunk_type,usable_ports,end_a,end_b,status,source_cell,"
         "original_excel_text,note"
     )

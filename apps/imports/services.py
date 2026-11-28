@@ -28,8 +28,8 @@ class _Rollback(Exception):
 
 
 def create_batch(*, file_name: str, data: bytes, user=None) -> ImportBatch:
-    """Store an uploaded file and dry-run it."""
-    text = decode(data)
+    """Store an uploaded file (CSV, or an .xlsx kept as its first sheet in CSV) and dry-run it."""
+    text = decode(data, file_name)
     batch = ImportBatch.objects.create(
         file_name=file_name,
         sha256=hashlib.sha256(data).hexdigest(),
@@ -102,6 +102,9 @@ def _apply(row: ImportRow, batch: ImportBatch, *, reason: str, user) -> str:
                 for end, position in (("end_a", row.position_a), ("end_b", row.position_b))
                 if getattr(existing, f"{end}_id") != position.endpoint_id
             ] + [name for name in COMPARED_FIELDS if getattr(existing, name) != fields[name]]
+            different += [
+                name for name, value in row.details.items() if getattr(existing, name) != value
+            ]
             if different:
                 row.error(
                     f"{existing.link_id} already exists with different values "
@@ -124,6 +127,7 @@ def _apply(row: ImportRow, batch: ImportBatch, *, reason: str, user) -> str:
                 source_cell=fields["source_cell"],
                 source_text=fields["source_text"],
                 note=fields["note"],
+                **row.details,
             )
     except IntegrityError as exc:
         row.error(explain(exc, row))

@@ -1,0 +1,48 @@
+/* Exports page (S13, WF-18). */
+
+.export-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.export-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.export-card h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.export-card p {
+  margin: 0;
+}
+
+.export-actions,
+.export-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.export-form label {
+  width: 100%;
+  font-size: 13px;
+}
+
+.export-form select {
+  flex: 1;
+  min-width: 200px;
+  min-height: var(--control-height);
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
