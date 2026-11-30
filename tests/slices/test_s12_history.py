@@ -347,8 +347,12 @@ def test_s12_qa03_existing_history_grouped(loaded, admin_client):
     details(admin_client)
     new = repatch(admin_client)
     mark = last_id()
+    # S14 amendment v4: the seeded templates' change (migration 0010) stays attached.
+    seeded = Change.objects.get(action="edit_template", subject="Standard templates").pk
     for name in HISTORY_MODELS:
-        apps.get_model("catalog", f"Historical{name}").objects.update(history_change=None)
+        apps.get_model("catalog", f"Historical{name}").objects.exclude(
+            history_change=seeded
+        ).update(history_change=None)
 
     made = group_history(apps)
     groups = changes_after(mark)

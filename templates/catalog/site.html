@@ -15,6 +15,7 @@
 <div class="page-actions">
   <a class="btn" href="{% url 'catalog:export_site_grid' %}" data-action="export-site">Export site (Excel)</a>
   <a class="btn" href="{% url 'catalog:qr_labels' %}?scope=site" data-action="print-labels">Print rack QR labels</a>
+  {% if user.is_administrator %}<a class="btn" href="{% url 'catalog:admin_grow_pod' %}" data-action="add-pod">Add pod <span class="admin-tag">Admin</span></a>{% endif %}
 </div>
 
 <section class="stats" aria-label="Site totals">
@@ -75,7 +76,7 @@
     <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Change</th><th scope="col">Object</th></tr></thead>
     <tbody>
       {% for c in recent_changes %}
-      <tr data-change="{{ c.pk }}"><td><a href="{% url 'catalog:history' %}?change={{ c.pk }}&amp;period=all"><time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M H:i" }}</time></a></td><td>{{ c.user.full_name|default:c.user.username|default:"System" }}</td><td>{{ c.get_action_display }}</td><td class="mono">{{ c.subject }}</td></tr>
+      <tr data-change="{{ c.pk }}"><td><a href="{% url 'catalog:history' %}?change={{ c.pk }}&amp;period=all"><time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M H:i" }}</time></a></td><td>{% firstof c.user.full_name c.user.username "System" %}</td><td>{{ c.get_action_display }}</td><td class="mono">{{ c.subject }}</td></tr>
       {% endfor %}
     </tbody>
   </table>

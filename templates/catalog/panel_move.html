@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Move {{ panel.label }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/editing.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">{{ rack.room.site.code }} / {{ rack.room.code }} / <a href="{{ cancel_url }}">{{ rack.code }}</a> / <b>Move {{ panel.code }}</b></p>
+<div class="page-title">
+  <h1>Move panel · <span class="mono">{{ panel.label }}</span></h1>
+  <p class="sub">{{ panel.get_media_display }} · now at U{{ panel.u_position }} · labels follow the move; link IDs stay and the old labels stay in history</p>
+</div>
+{% include "catalog/_form_errors.html" %}
+<section class="panel">
+  <form method="post" class="stack" data-form="move-panel">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_u">New U position</label>
+      <select id="id_u" name="u" required>
+        <option value="">Choose a free U</option>
+        {% for free_u in free %}<option value="{{ free_u }}"{% if u == free_u|stringformat:"d" %} selected{% endif %} data-free-u="{{ free_u }}">U{{ free_u }}</option>{% endfor %}
+      </select>
+    </div>
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-action="save">Move panel</button>
+      <a class="btn" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

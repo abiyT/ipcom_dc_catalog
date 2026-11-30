@@ -1,0 +1,197 @@
+/* Grow the site and templates (S14; WF-12, WF-13). Night theme tokens; nothing told by colour alone. */
+
+.grow-tabs {
+  margin: 4px 0 16px;
+}
+
+.grow-layout,
+.templates-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.templates-layout {
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+}
+
+@media (max-width: 900px) {
+  .grow-layout,
+  .templates-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grow-links {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.grow-preview h2,
+.template-editor h2 {
+  margin-top: 0;
+}
+
+.grow-counts {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.grow-labels,
+.grow-planned {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+.grow-positions {
+  color: var(--muted);
+}
+
+.grow-warn {
+  display: block;
+  border-color: var(--danger);
+}
+
+.grow-warn::before {
+  content: "! ";
+  font-weight: 700;
+}
+
+.grow-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0 0 12px;
+}
+
+.grow-stats div {
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.grow-stats dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.grow-stats dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ position roles */
+.role-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.role-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.role-pick select {
+  width: auto;
+  min-width: 10em;
+}
+
+.roles-text {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ templates (WF-13) */
+.template-list ul {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.list-heading {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.template-list a {
+  display: block;
+  padding: 8px 10px;
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.template-list a:hover {
+  background: var(--raised);
+}
+
+.template-list a[aria-current="page"] {
+  border-left-color: var(--action);
+  background: var(--raised);
+  font-weight: 600;
+}
+
+.template-name {
+  display: block;
+}
+
+.template-meta {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editor-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.slot-table td {
+  vertical-align: top;
+}
+
+.slot-u {
+  /* Room for "42" plus the input's padding and number arrows (S14 QA-17). */
+  width: 6.5em;
+  min-width: 6.5em;
+}
+
+.slot-table .edit-choice {
+  white-space: nowrap;
+}
+
+.slot-table td:nth-child(2) select {
+  min-width: 14em;
+}
+
+.add-slot {
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--rule);
+  border-radius: 6px;
+}
+
+.add-slot legend {
+  padding: 0 4px;
+  font-weight: 600;
+}

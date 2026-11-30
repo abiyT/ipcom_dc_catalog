@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mark planned links installed · {{ rack.label }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/editing.css' %}">
+<link rel="stylesheet" href="{% static 'css/grow.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">{{ rack.room.site.code }} / {{ rack.room.code }} / <a href="{{ cancel_url }}">{{ rack.code }}</a> / <b>Mark installed</b></p>
+<div class="page-title">
+  <h1>Mark planned links installed · <span class="mono">{{ rack.label }}</span></h1>
+  <p class="sub">{{ planned|length }} planned link{{ planned|length|pluralize }} become{{ planned|length|pluralize:"s," }} active in one change</p>
+</div>
+{% include "catalog/_form_errors.html" %}
+<section class="panel">
+  {% if planned %}
+  <table class="table" data-review>
+    <thead><tr><th scope="col">Link</th><th scope="col">End A</th><th scope="col">End B</th><th scope="col">Trunk</th></tr></thead>
+    <tbody>
+      {% for link in planned %}
+      <tr data-planned-link="{{ link.link_id }}"><td class="mono"><a href="{% url 'catalog:link' link.link_id %}">{{ link.link_id }}</a></td><td class="mono">{{ link.end_a.trunk_position.label }}</td><td class="mono">{{ link.end_b.trunk_position.label }}</td><td class="mono">{{ link.trunk_type }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted" data-none>This rack has no planned links.</p>
+  {% endif %}
+  <form method="post" class="stack" data-form="mark-installed">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_install_date">Install date</label>
+      <input id="id_install_date" name="install_date" type="date" value="{{ install_date }}" max="{{ today }}" aria-describedby="date-help">
+      <p class="field-help" id="date-help">Optional. Given to every link in the list.</p>
+    </div>
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-action="save"{% if not planned %} disabled{% endif %}>Mark {{ planned|length }} installed</button>
+      <a class="btn" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

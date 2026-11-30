@@ -128,6 +128,9 @@ def rack(request, pk):
             if search_q
             else "",
             "rack": rack,
+            "planned_count": sum(
+                1 for link in elevation.links.values() if link.status == Link.Status.PLANNED
+            ),
             "elevation": elevation,
             "full": full,
             "every_u": every_u,

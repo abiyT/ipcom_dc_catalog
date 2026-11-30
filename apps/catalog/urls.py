@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import editing, export_views, history_views, views
+from . import editing, export_views, grow_views, history_views, template_views, views
 
 app_name = "catalog"
 
@@ -10,11 +10,15 @@ urlpatterns = [
     path("racks/", views.racks, name="racks"),
     path("racks/<int:pk>/", views.rack, name="rack"),
     path("panels/<int:pk>/", views.panel, name="panel"),
+    path("panels/<int:pk>/move/", grow_views.panel_move, name="panel_move"),
+    path("racks/<int:pk>/panels/new/", grow_views.panel_add, name="panel_add"),
+    path("racks/<int:pk>/install/", grow_views.rack_install, name="rack_install"),
     path("links/new/", editing.link_add, name="link_add"),
     path("links/<str:link_id>/", views.link, name="link"),
     path("links/<str:link_id>/repatch/", editing.link_repatch, name="link_repatch"),
     path("links/<str:link_id>/decommission/", editing.link_decommission, name="link_decommission"),
     path("links/<str:link_id>/details/", editing.link_details, name="link_details"),
+    path("links/<str:link_id>/install/", grow_views.link_install, name="link_install"),
     path("links/<str:link_id>/override/", editing.link_override, name="link_override"),
     path(
         "links/<str:link_id>/overrides/<int:pk>/end/",
@@ -44,4 +48,19 @@ urlpatterns = [
     path("history/export.csv", history_views.history_csv, name="history_csv"),
     path("history/<int:pk>/revert/", history_views.history_revert, name="history_revert"),
     path("utilisation/export.xlsx", views.utilisation_xlsx, name="utilisation_xlsx"),
+    path("grow/", grow_views.grow_rack, name="admin_grow"),
+    path("grow/preview/", grow_views.grow_preview, name="admin_grow_preview"),
+    path("grow/pod/", grow_views.grow_pod, name="admin_grow_pod"),
+    path("templates/", template_views.templates_page, name="admin_templates"),
+    path("templates/racks/new/", template_views.rack_template_new, name="admin_rack_template_new"),
+    path("templates/racks/<int:pk>/", template_views.rack_template, name="admin_rack_template"),
+    path(
+        "templates/racks/<int:pk>/duplicate/",
+        template_views.rack_template_duplicate,
+        name="admin_rack_template_duplicate",
+    ),
+    path(
+        "templates/panels/new/", template_views.panel_template_new, name="admin_panel_template_new"
+    ),
+    path("templates/panels/<int:pk>/", template_views.panel_template, name="admin_panel_template"),
 ]

@@ -1,10 +1,10 @@
 {% comment %}Main navigation. Each slice adds its own item here when its screen ships.{% endcomment %}
 {% with name=request.resolver_match.url_name app=request.resolver_match.app_name %}
 {% if user.is_authenticated %}<a class="nav-link"{% if name == "site" or name == "room" %} aria-current="page"{% endif %} href="{% url 'catalog:site' CATALOG_SITE %}">Site</a>
-<a class="nav-link"{% if app == "catalog" and name != "search" and name != "site" and name != "room" and name|slice:":11" != "utilisation" and name|slice:":3" != "qr_" and name|slice:":7" != "history" and name|slice:":6" != "export" %} aria-current="page"{% endif %} href="{% url 'catalog:racks' %}">Racks</a>
+<a class="nav-link"{% if app == "catalog" and name != "search" and name != "site" and name != "room" and name|slice:":11" != "utilisation" and name|slice:":3" != "qr_" and name|slice:":7" != "history" and name|slice:":6" != "export" and name|slice:":6" != "admin_" %} aria-current="page"{% endif %} href="{% url 'catalog:racks' %}">Racks</a>
 <a class="nav-link"{% if app == "catalog" and name|slice:":11" == "utilisation" %} aria-current="page"{% endif %} href="{% url 'catalog:utilisation' %}">Utilisation</a>
 <a class="nav-link"{% if app == "catalog" and name|slice:":7" == "history" %} aria-current="page"{% endif %} href="{% url 'catalog:history' %}">History</a>
 <a class="nav-link"{% if app == "catalog" and name|slice:":6" == "export" %} aria-current="page"{% endif %} href="{% url 'catalog:exports' %}">Exports</a>{% endif %}
-{% if user.is_administrator %}<a class="nav-link"{% if app == "accounts" and name|slice:":4" == "user" %} aria-current="page"{% endif %} href="{% url 'accounts:users' %}">Admin</a>
+{% if user.is_administrator %}<a class="nav-link"{% if app == "accounts" and name|slice:":4" == "user" or app == "catalog" and name|slice:":6" == "admin_" %} aria-current="page"{% endif %} href="{% url 'accounts:users' %}">Admin</a>
 <a class="nav-link"{% if app == "imports" %} aria-current="page"{% endif %} href="{% url 'imports:upload' %}">Import</a>{% endif %}
 {% endwith %}

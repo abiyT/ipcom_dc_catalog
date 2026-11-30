@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Templates{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/editing.css' %}">
+<link rel="stylesheet" href="{% static 'css/grow.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <b>Templates</b></p>
+<div class="page-title page-title-row">
+  <div>
+    <h1>Templates</h1>
+    <p class="sub">Administrators define the standard racks and panels used to grow the site</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'catalog:admin_panel_template_new' %}" data-action="new-panel-template">New panel template</a>
+    <a class="btn btn-primary" href="{% url 'catalog:admin_rack_template_new' %}" data-action="new-rack-template">New template</a>
+  </div>
+</div>
+{% include "includes/admin_tabs.html" with active="templates" %}
+
+<div class="templates-layout">
+  <nav class="panel template-list" aria-label="Templates">
+    <h2 class="list-heading">Rack templates</h2>
+    <ul>
+      {% for t in rack_templates %}
+      <li><a href="{% url 'catalog:admin_rack_template' t.pk %}" data-rack-template="{{ t.name }}"{% if editor == "rack" and template and template.pk == t.pk or editor == "duplicate" and template.pk == t.pk %} aria-current="page"{% endif %}>
+        <span class="template-name">{{ t.name }}</span>
+        <span class="template-meta">{{ t.summary }} · used by {{ t.used_by }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    <h2 class="list-heading">Panel templates</h2>
+    <ul>
+      {% for pt in panel_templates %}
+      <li><a href="{% url 'catalog:admin_panel_template' pt.pk %}" data-panel-template="{{ pt.name }}"{% if editor == "panel" and template and template.pk == pt.pk %} aria-current="page"{% endif %}>
+        <span class="template-name">{{ pt.name }}</span>
+        <span class="template-meta">{{ pt.get_media_display }} · {{ pt.position_count }} × {{ pt.trunk_type }} · {% widthratio pt.position_count 1 pt.ports_per_position %} ports</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  <div class="template-editor">
+    {% include "catalog/_form_errors.html" %}
+    {% if editor == "rack" %}
+    <section class="panel" aria-labelledby="editor-heading" data-editor="rack">
+      <form method="post" class="stack" action="{% if template %}{% url 'catalog:admin_rack_template' template.pk %}{% else %}{% url 'catalog:admin_rack_template_new' %}{% endif %}">
+        {% csrf_token %}
+        <div class="editor-head">
+          <h2 id="editor-heading">{% if template %}{{ template.name }}{% else %}New rack template{% endif %}</h2>
+          {% if template %}<a class="btn" href="{% url 'catalog:admin_rack_template_duplicate' template.pk %}" data-action="duplicate">Duplicate</a>{% endif %}
+        </div>
+        <div class="editor-fields">
+          <div class="field"><label for="id_name">Name</label><input id="id_name" name="name" type="text" value="{{ values.name }}" maxlength="100" required></div>
+          <div class="field"><label for="id_role">Role</label>
+            <select id="id_role" name="role">{% for value, label in rack_roles %}<option value="{{ value }}"{% if value == values.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="id_height">Height (U)</label><input id="id_height" name="height" type="number" min="1" max="60" value="{{ values.height }}" required></div>
+        </div>
+        <h3>Panels <span class="muted">{{ rows|length }}</span></h3>
+        <input type="hidden" name="rows" value="{{ rows|length }}">
+        <table class="table slot-table" data-slots>
+          <thead><tr><th scope="col">U</th><th scope="col">Panel template</th><th scope="col">Standard links</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+          <tbody>
+            {% for row in rows %}{% with i=forloop.counter0 %}
+            <tr data-slot="U{{ row.u }}">
+              <td><label class="visually-hidden" for="id_u_{{ i }}">U position</label><input id="id_u_{{ i }}" name="u_{{ i }}" type="number" min="1" max="60" value="{{ row.u|default_if_none:'' }}" class="mono slot-u"></td>
+              <td><label class="visually-hidden" for="id_panel_{{ i }}">Panel template</label>
+                <select id="id_panel_{{ i }}" name="panel_{{ i }}">{% for pt in panel_templates %}<option value="{{ pt.pk }}"{% if row.panel_template and pt.pk == row.panel_template.pk %} selected{% endif %}>{{ pt.name }}</option>{% endfor %}</select></td>
+              <td>
+                <div class="role-grid">
+                  {% for current in row.roles %}
+                  <label class="role-pick"><span class="mono">{{ forloop.counter|stringformat:"02d" }}</span>
+                    <select name="role_{{ i }}_{{ forloop.counter }}" aria-label="U{{ row.u }} position {{ forloop.counter|stringformat:'02d' }} role">
+                      {% for value, label in role_choices %}<option value="{{ value }}"{% if value == current %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select>
+                  </label>
+                  {% endfor %}
+                </div>
+                <p class="roles-text" data-roles-text>{{ row.text }}</p>
+              </td>
+              <td><label class="edit-choice"><input type="checkbox" name="remove_{{ i }}" value="1"> Remove</label></td>
+            </tr>
+            {% endwith %}{% empty %}
+            <tr><td colspan="4" class="muted">No panels yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <fieldset class="add-slot">
+          <legend>+ Add panel at U…</legend>
+          <div class="editor-fields">
+            <div class="field"><label for="id_new_u">U position</label><input id="id_new_u" name="new_u" type="number" min="1" max="60" class="mono slot-u"></div>
+            <div class="field"><label for="id_new_panel">Panel template</label>
+              <select id="id_new_panel" name="new_panel">{% for pt in panel_templates %}<option value="{{ pt.pk }}">{{ pt.name }}</option>{% endfor %}</select></div>
+          </div>
+          <div class="role-grid">
+            {% for n in positions %}
+            <label class="role-pick"><span class="mono">{{ n|stringformat:"02d" }}</span>
+              <select name="new_role_{{ n }}" aria-label="New panel position {{ n|stringformat:'02d' }} role">
+                {% for value, label in role_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <p class="notice" data-note>{% if template %}Changing a template does not change the {{ used_by }} rack{{ used_by|pluralize }} already built from it.{% else %}Racks are built from the template as it is when they are added.{% endif %}</p>
+        {% include "catalog/_reason_field.html" %}
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" data-action="save">Save</button>
+          <a class="btn" href="{% url 'catalog:admin_templates' %}">Cancel</a>
+        </div>
+      </form>
+    </section>
+    {% elif editor == "duplicate" %}
+    <section class="panel" aria-labelledby="editor-heading" data-editor="duplicate">
+      <h2 id="editor-heading">Duplicate {{ template.name }}</h2>
+      <p>A new template "{{ template.name }} (copy)" with the same role, height, panels and standard links. It is used by no racks until you add one from it.</p>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        {% include "catalog/_reason_field.html" %}
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" data-action="save">Duplicate</button>
+          <a class="btn" href="{% url 'catalog:admin_rack_template' template.pk %}">Cancel</a>
+        </div>
+      </form>
+    </section>
+    {% elif editor == "panel" %}
+    <section class="panel" aria-labelledby="editor-heading" data-editor="panel">
+      <form method="post" class="stack" action="{% if template %}{% url 'catalog:admin_panel_template' template.pk %}{% else %}{% url 'catalog:admin_panel_template_new' %}{% endif %}">
+        {% csrf_token %}
+        <h2 id="editor-heading">{% if template %}{{ template.name }}{% else %}New panel template{% endif %}</h2>
+        <div class="field"><label for="id_name">Name</label><input id="id_name" name="name" type="text" value="{{ values.name }}" maxlength="100" required></div>
+        <div class="editor-fields">
+          <div class="field"><label for="id_media">Media</label>
+            <select id="id_media" name="media">{% for value, label in media_choices %}<option value="{{ value }}"{% if value == values.media %} selected{% endif %}>{{ label }} ({% if value == "fiber" %}MPO-24, 12 ports each{% else %}UTP-6, 6 ports each{% endif %})</option>{% endfor %}</select></div>
+          <div class="field"><label for="id_positions">Trunk positions</label>
+            <select id="id_positions" name="positions">{% for n in positions %}<option value="{{ n }}"{% if n|stringformat:"d" == values.positions|stringformat:"s" %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+        </div>
+        {% if template and used_by %}<p class="field-help" data-used>Used by {{ used_by }} rack template panel{{ used_by|pluralize }}: media and positions are fixed; make a new panel template to change them.</p>{% endif %}
+        <p class="notice" data-note>Changing a panel template does not change panels already built from it.</p>
+        {% include "catalog/_reason_field.html" %}
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" data-action="save">Save</button>
+          <a class="btn" href="{% url 'catalog:admin_templates' %}">Cancel</a>
+        </div>
+      </form>
+    </section>
+    {% else %}
+    <section class="panel">
+      <p class="muted">Choose a template on the left to edit it, or make a new one. Changing a template does not change racks already built from it.</p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -47,6 +47,7 @@ class Scope:
 
     reason: str
     action: str | None = None
+    subject: str | None = None
     reverts: models.Model | None = None
     change_id: int | None = None
     touched: set[str] = field(default_factory=set)
@@ -90,11 +91,19 @@ def _start_change(scope: Scope) -> None:
 
 
 @contextmanager
-def change_reason(reason: str, user=None, *, action: str | None = None, reverts=None):
+def change_reason(
+    reason: str,
+    user=None,
+    *,
+    action: str | None = None,
+    subject: str | None = None,
+    reverts=None,
+):
     """Give every catalog change inside the block this reason (and user, if given).
 
     The outermost block is one change in the change log. `action` names it when the rows alone
-    can't (the import); `reverts` marks a revert of that change. It runs in a transaction: its
+    can't (the import; adding racks, pods and panels, S14), with `subject` as its object;
+    `reverts` marks a revert of that change. It runs in a transaction: its
     own when none is open, otherwise the caller's (so errors behave as before S12).
     """
     if not reason or not reason.strip():
@@ -105,7 +114,7 @@ def change_reason(reason: str, user=None, *, action: str | None = None, reverts=
         if _scope.get() is not None:
             yield
             return
-        scope = Scope(reason.strip(), action=action, reverts=reverts)
+        scope = Scope(reason.strip(), action=action, subject=subject, reverts=reverts)
         if connection.in_atomic_block:
             yield from _run_change(scope)
         else:

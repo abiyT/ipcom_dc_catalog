@@ -1,0 +1,29 @@
+{% load catalog_extras %}<section class="panel grow-preview" id="grow-preview" aria-labelledby="preview-heading" aria-live="polite" data-preview>
+  <h2 id="preview-heading">Preview</h2>
+  {% if preview %}
+  {% if code_errors %}<p class="field-error" data-code-error>{{ code_errors.0 }}</p>{% endif %}
+  <p class="grow-counts" data-counts>{{ preview.counts.panels }} panel{{ preview.counts.panels|pluralize }} · {{ preview.counts.positions }} position{{ preview.counts.positions|pluralize }} · {{ preview.counts.ports|thousands }} port{{ preview.counts.ports|pluralize }} · 1 rack QR code</p>
+  <p>Labels that will be created:</p>
+  <ul class="grow-labels mono" data-labels>
+    <li>{{ preview.label }}</li>
+    {% for line in preview.panel_lines %}<li>{{ line.panel }}</li>
+    <li class="grow-positions">{{ line.first }}{% if line.count > 1 %} … {{ line.last }}{% endif %}</li>{% endfor %}
+  </ul>
+  {% if not preview.can_plan %}
+  <p class="muted" data-no-links>{{ no_links_text }}</p>
+  {% elif links %}
+  {% if preview.message %}
+  <div class="notice grow-warn" role="alert" data-capacity>{{ preview.message }}</div>
+  {% else %}
+  <p>{{ preview.plan.links|length }} planned link{{ preview.plan.links|length|pluralize }} (end A on the network rack):</p>
+  <ul class="grow-planned" data-planned-list>
+    {% for l in preview.plan.links %}<li data-planned data-a="{{ l.a }}" data-b="{{ l.b }}"><span class="mono">{{ l.a }}</span> ↔ <span class="mono">{{ l.b }}</span> · {{ l.trunk }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% else %}
+  <p class="muted" data-no-plan>No links will be planned. Add them later by hand, or tick the links option.</p>
+  {% endif %}
+  {% else %}
+  <p class="muted">Choose a room and a template to see what will be created.</p>
+  {% endif %}
+</section>

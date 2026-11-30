@@ -47,10 +47,14 @@ def build_panel(
     u_position: int,
     template: PanelTemplate,
     *,
+    roles=None,
     reason: str | None = None,
     user=None,
 ) -> Panel:
-    """Create a panel with its positions, their endpoints and their ports (PRD rule 4)."""
+    """Create a panel with its positions, their endpoints and their ports (PRD rule 4).
+
+    `roles` gives each position its role in the standard cabling (S14), 01 first.
+    """
     reason = _require_reason(reason)
     user = user or current_user()
     panel = Panel(
@@ -60,6 +64,7 @@ def build_panel(
         position_count=template.position_count,
         ports_per_position=template.ports_per_position,
         template=template,
+        roles=fit_roles(roles, template.position_count),
     )
     with change_reason(reason, user=user):
         panel.save()
@@ -107,9 +112,21 @@ def build_rack(
     )
     with change_reason(reason, user=user):
         rack.save()
-        for slot in template.slots.select_related("panel_template").order_by("-u_position"):
-            build_panel(rack, slot.u_position, slot.panel_template, reason=reason, user=user)
+        for slot in template.slots.filter(active=True).select_related("panel_template"):
+            build_panel(
+                rack,
+                slot.u_position,
+                slot.panel_template,
+                roles=slot.roles,
+                reason=reason,
+                user=user,
+            )
     return rack
+
+
+def fit_roles(roles, count: int) -> list[str]:
+    """Exactly one role per position: missing roles are none, extra ones are dropped."""
+    return (list(roles or []) + [""] * count)[:count]
 
 
 DEFAULT_PODS = 4

@@ -77,6 +77,7 @@ def close_change(scope) -> None:
         scope.change_id,
         scope.touched,
         action=scope.action,
+        subject=scope.subject,
         reverts=scope.reverts,
     )
     with connection.cursor() as cursor:
@@ -108,9 +109,24 @@ class Summary:
     links: set[int] = field(default_factory=set)
 
 
-def summarise(apps, change_id: int, touched, *, action=None, reverts=None) -> Summary:
+# Actions named by the code that makes the change (S14): their rows are not read to name them.
+NAMED_ACTIONS = {
+    "add_rack",
+    "add_pod",
+    "add_panel",
+    "move_panel",
+    "edit_template",
+    "mark_installed",
+}
+
+
+def summarise(apps, change_id: int, touched, *, action=None, subject=None, reverts=None) -> Summary:
     """Action, object, racks and links of change `change_id` from its history rows."""
     rows = {}
+    if reverts is None and action in NAMED_ACTIONS:
+        summary = Summary(action, subject or "")
+        summary.racks, summary.links = _touches(apps, change_id, touched, rows)
+        return summary
     # A revert is named after the change it reverts, so it needs only its links' ids.
     wanted = (
         ("Link", "PortOverride")
@@ -398,7 +414,15 @@ FIELDS = {
     ],
     "CatalogSetting": [("qr_base_url", "QR code address")],
     "Rack": [("code", "Code"), ("role", "Role"), ("height_u", "Height")],
-    "Panel": [("u_position", "U position"), ("media", "Media")],
+    "Panel": [("u_position", "U position"), ("media", "Media"), ("roles", "Standard links")],
+    "RackTemplate": [("name", "Name"), ("role", "Role"), ("height_u", "Height")],
+    "RackTemplateSlot": [
+        ("u_position", "U position"),
+        ("panel_template_id", "Panel template"),
+        ("roles", "Standard links"),
+        ("active", "In the template"),
+    ],
+    "PanelTemplate": [("name", "Name"), ("media", "Media"), ("position_count", "Positions")],
 }
 # Shown for created objects; changed objects show every field that differs.
 CREATED_FIELDS = {
@@ -466,6 +490,15 @@ def show(name: str, value, endpoints: dict[int, str]) -> str:
         return f"P{value:02d}"
     if name == "active":
         return "Active" if value else "Ended"
+    if name == "roles":
+        from .growth import roles_text
+
+        return roles_text(value)
+    if name == "panel_template_id":
+        from .models import PanelTemplate
+
+        found = PanelTemplate.objects.filter(pk=value).values_list("name", flat=True).first()
+        return found or f"panel template {value}"
     if name == "media":
         return {"fiber": "Fiber", "copper": "Copper"}.get(value, str(value))
     return str(value)
@@ -561,7 +594,19 @@ def _titles(shown, previous):
     """Display titles and page URLs for the shown objects, and labels for link ends."""
     from django.urls import reverse
 
-    from .models import Link, Panel, Port, PortOverride, Rack, Room, Site, TrunkPosition
+    from .models import (
+        Link,
+        Panel,
+        PanelTemplate,
+        Port,
+        PortOverride,
+        Rack,
+        RackTemplate,
+        RackTemplateSlot,
+        Room,
+        Site,
+        TrunkPosition,
+    )
 
     ids = defaultdict(set)
     endpoint_ids = set()
@@ -604,6 +649,20 @@ def _titles(shown, previous):
         titles[("Site", site.pk)] = site.code
     for room in Room.objects.filter(pk__in=ids["Room"]).select_related("site"):
         titles[("Room", room.pk)] = f"{room.site.code}-{room.code}"
+    for template in RackTemplate.objects.filter(pk__in=ids["RackTemplate"]):
+        titles[("RackTemplate", template.pk)] = template.name
+        urls[("RackTemplate", template.pk)] = reverse(
+            "catalog:admin_rack_template", args=[template.pk]
+        )
+    for slot in RackTemplateSlot.objects.filter(pk__in=ids["RackTemplateSlot"]).select_related(
+        "template"
+    ):
+        titles[("RackTemplateSlot", slot.pk)] = f"{slot.template.name} · U{slot.u_position}"
+    for template in PanelTemplate.objects.filter(pk__in=ids["PanelTemplate"]):
+        titles[("PanelTemplate", template.pk)] = template.name
+        urls[("PanelTemplate", template.pk)] = reverse(
+            "catalog:admin_panel_template", args=[template.pk]
+        )
     if ids["CatalogSetting"]:
         for object_id in ids["CatalogSetting"]:
             titles[("CatalogSetting", object_id)] = "QR code address"

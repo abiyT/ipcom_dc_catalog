@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Add panel · {{ rack.label }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/editing.css' %}">
+<link rel="stylesheet" href="{% static 'css/grow.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">{{ rack.room.site.code }} / {{ rack.room.code }} / <a href="{{ cancel_url }}">{{ rack.code }}</a> / <b>Add panel</b></p>
+<div class="page-title">
+  <h1>Add panel · <span class="mono">{{ rack.label }}</span></h1>
+  <p class="sub">{{ rack.get_role_display }} rack · {{ rack.height_u }}U · positions and ports are created with their labels</p>
+</div>
+{% include "catalog/_form_errors.html" %}
+<section class="panel">
+  <form method="post" class="stack" data-form="add-panel">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_u">U position</label>
+      <select id="id_u" name="u" required aria-describedby="u-help">
+        <option value="">Choose a free U</option>
+        {% for free_u in free %}<option value="{{ free_u }}"{% if u == free_u|stringformat:"d" %} selected{% endif %} data-free-u="{{ free_u }}">U{{ free_u }}</option>{% endfor %}
+      </select>
+      <p class="field-help" id="u-help">Only U positions without a panel are listed. The panel code follows the U: FPP or CPP plus the two-digit U.</p>
+    </div>
+    <div class="field">
+      <label for="id_template">Panel template</label>
+      <select id="id_template" name="template" required>
+        {% for pt in panel_templates %}<option value="{{ pt.pk }}"{% if template and pt.pk == template.pk %} selected{% endif %}>{{ pt.name }} · {{ pt.get_media_display }} · {{ pt.position_count }} position{{ pt.position_count|pluralize }}</option>{% endfor %}
+      </select>
+    </div>
+    <fieldset class="field">
+      <legend class="field-label">Standard links of each position</legend>
+      <p class="field-help">Used when links are planned for new racks: for example "To an IT rack" lets a new IT rack in this pod take the position. Positions beyond the template's count are ignored.</p>
+      <div class="role-grid">
+        {% for n, current in role_rows %}
+        <label class="role-pick"><span class="mono">{{ n|stringformat:"02d" }}</span>
+          <select name="role_{{ n }}" aria-label="Position {{ n|stringformat:'02d' }} role">
+            {% for value, label in role_choices %}<option value="{{ value }}"{% if value == current %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-action="save">Add panel</button>
+      <a class="btn" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

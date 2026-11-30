@@ -14,6 +14,7 @@
     <a class="btn btn-primary" href="{% url 'accounts:user_create' %}">Create user</a>
   </div>
 </div>
+{% include "includes/admin_tabs.html" with active="users" %}
 
 <form method="get" class="filters" aria-label="Filter users">
   <label for="status-filter">Status</label>

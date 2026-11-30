@@ -1,0 +1,6 @@
+{% comment %}Admin sections (S14): Users · Grow · Templates. `active` names the current one.{% endcomment %}
+<nav class="admin-tabs" aria-label="Admin sections" data-admin-tabs>
+  <a href="{% url 'accounts:users' %}"{% if active == "users" %} aria-current="page"{% endif %} data-tab="users">Users</a>
+  <a href="{% url 'catalog:admin_grow' %}"{% if active == "grow" %} aria-current="page"{% endif %} data-tab="grow">Grow</a>
+  <a href="{% url 'catalog:admin_templates' %}"{% if active == "templates" %} aria-current="page"{% endif %} data-tab="templates">Templates</a>
+</nav>

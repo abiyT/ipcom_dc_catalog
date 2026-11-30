@@ -92,6 +92,10 @@ def _title(name: str, instance) -> str:
         return override_text(instance.link.number, instance.a_port, instance.b_port)
     if name == "CatalogSetting":
         return "QR code address"
+    if name == "RackTemplateSlot":
+        return f"{instance.template.name} · U{instance.u_position}"
+    if name in ("RackTemplate", "PanelTemplate"):
+        return instance.name
     return getattr(instance, "label", None) or str(instance)
 
 
@@ -124,6 +128,19 @@ def plan_revert(change: Change) -> RevertPlan:
         plan.refusal = (
             "A site build can't be reverted: racks, panels and positions are never removed."
         )
+        return plan
+    templates = {"RackTemplate", "PanelTemplate", "RackTemplateSlot"}
+    if structure and set(structure) <= templates:
+        if set(structure) == {"RackTemplateSlot"}:
+            plan.refusal = (
+                f"Change #{change.pk} added a panel to a template, which is never removed, so "
+                "it can't be reverted. Remove the panel in the template editor instead."
+            )
+        else:
+            plan.refusal = (
+                f"Change #{change.pk} created a template, which is never removed, so it can't "
+                "be reverted."
+            )
         return plan
     if structure:
         plan.refusal = (

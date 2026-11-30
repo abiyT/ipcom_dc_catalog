@@ -60,7 +60,7 @@
         {% for c in rows %}
         <tr data-change="{{ c.pk }}" data-action-name="{{ c.action }}"{% if detail and detail.change.pk == c.pk %} aria-current="true" class="row-open"{% endif %}>
           <td><a class="row-link" href="{% url 'catalog:history' %}{{ filters.query }}{% if filters.query %}&amp;{% else %}?{% endif %}change={{ c.pk }}{% if page.number > 1 %}&amp;page={{ page.number }}{% endif %}" data-open="{{ c.pk }}"><time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M Y H:i" }}</time><span class="visually-hidden"> · open change #{{ c.pk }}</span></a></td>
-          <td>{{ c.user.full_name|default:c.user.username|default:"System" }}</td>
+          <td>{% firstof c.user.full_name c.user.username "System" %}</td>
           <td><span class="action-name">{{ c.get_action_display }}</span>{% if c.reverted_by_change %} <span class="tag" data-reverted>Reverted</span>{% endif %}</td>
           <td class="mono">{{ c.subject }}</td>
           <td>{{ c.reason }}</td>

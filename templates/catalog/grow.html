@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load static catalog_extras %}
+
+{% block title %}Grow the site{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/editing.css' %}">
+<link rel="stylesheet" href="{% static 'css/grow.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <b>Grow</b></p>
+<div class="page-title">
+  <h1>Grow the site</h1>
+  <p class="sub">Create racks and pods from templates. Labels, positions and ports are generated.</p>
+</div>
+{% include "includes/admin_tabs.html" with active="grow" %}
+
+<div class="toggle grow-tabs" role="group" aria-label="What to add">
+  <a class="toggle-option" href="{% url 'catalog:admin_grow' %}"{% if tab == "rack" %} aria-current="true"{% endif %} data-tab="rack">Add rack</a>
+  <a class="toggle-option" href="{% url 'catalog:admin_grow_pod' %}"{% if tab == "pod" %} aria-current="true"{% endif %} data-tab="pod">Add pod</a>
+</div>
+
+{% include "catalog/_form_errors.html" %}
+
+{% if tab == "rack" %}
+<div class="grow-layout" id="grow-rack">
+  <section class="panel" aria-labelledby="add-rack-heading">
+    <h2 id="add-rack-heading">Add rack</h2>
+    <form method="post" action="{% url 'catalog:admin_grow' %}" class="stack" data-form="add-rack">
+      {% csrf_token %}
+      <div class="field">
+        <label for="id_room">Room</label>
+        <select id="id_room" name="room" required
+                hx-get="{% url 'catalog:admin_grow' %}" hx-params="room,template,links" hx-include="closest form"
+                hx-target="#grow-rack" hx-select="#grow-rack" hx-swap="outerHTML" hx-push-url="true">
+          <option value="">Choose a room</option>
+          {% for r in rooms %}<option value="{{ r.pk }}"{% if room and r.pk == room.pk %} selected{% endif %}>{{ r.code }} · {{ r.get_room_type_display }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="id_code">Rack code</label>
+        <input id="id_code" name="code" type="text" class="mono" value="{{ code }}" maxlength="4" autocomplete="off" aria-describedby="code-help"
+               hx-get="{% url 'catalog:admin_grow_preview' %}" hx-trigger="input changed delay:400ms" hx-include="closest form" hx-target="#grow-preview" hx-swap="outerHTML">
+        <p class="field-help" id="code-help" data-suggested="{{ suggested }}">{% if suggested %}Suggested: <span class="mono">{{ suggested }}</span>, the next free code. {% endif %}Must be NT, IT or CR plus two digits, and unique in its room.</p>
+      </div>
+      <div class="field">
+        <label for="id_template">Template</label>
+        <select id="id_template" name="template" required
+                hx-get="{% url 'catalog:admin_grow' %}" hx-params="room,template,links" hx-include="closest form"
+                hx-target="#grow-rack" hx-select="#grow-rack" hx-swap="outerHTML" hx-push-url="true">
+          {% for t in templates %}<option value="{{ t.pk }}"{% if template and t.pk == template.pk %} selected{% endif %}>{{ t.name }} ({{ t.summary }})</option>{% endfor %}
+        </select>
+      </div>
+      <fieldset class="field grow-links">
+        <legend class="field-label">Links</legend>
+        {% if preview and not preview.can_plan %}
+        <p class="muted" data-no-links>{{ no_links_text }}</p>
+        {% else %}
+        <label class="edit-choice"><input type="checkbox" name="links" value="1"{% if links %} checked{% endif %}
+               hx-get="{% url 'catalog:admin_grow_preview' %}" hx-trigger="change" hx-include="closest form" hx-target="#grow-preview" hx-swap="outerHTML">
+          Create the standard links as planned</label>
+        <p class="field-help">They are marked installed later, from the rack or the link.</p>
+        {% endif %}
+      </fieldset>
+      {% include "catalog/_reason_field.html" %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-action="create-rack">Create rack</button>
+        <button type="submit" class="btn" formmethod="get" formaction="{% url 'catalog:admin_grow' %}" formnovalidate data-action="update-preview">Update preview</button>
+        <a class="btn" href="{% if room %}{% url 'catalog:room' room.pk %}{% else %}{% url 'catalog:site' CATALOG_SITE %}{% endif %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+  {% include "catalog/_grow_preview.html" %}
+</div>
+{% else %}
+<div class="grow-layout" id="grow-pod">
+  <section class="panel" aria-labelledby="add-pod-heading">
+    <h2 id="add-pod-heading">Add pod</h2>
+    <form method="post" action="{% url 'catalog:admin_grow_pod' %}" class="stack" data-form="add-pod">
+      {% csrf_token %}
+      <div class="field">
+        <label for="id_code">Pod code</label>
+        <input id="id_code" name="code" type="text" class="mono" value="{{ code }}" maxlength="3" autocomplete="off" aria-describedby="pod-code-help">
+        <p class="field-help" id="pod-code-help" data-suggested="{{ suggested }}">{% if suggested %}Suggested: <span class="mono">{{ suggested }}</span>, the next free code. {% endif %}Must be P plus two digits.</p>
+        {% if code_errors %}<p class="field-error" data-code-error>{{ code_errors.0 }}</p>{% endif %}
+      </div>
+      <fieldset class="field grow-links">
+        <legend class="field-label">Links</legend>
+        <label class="edit-choice"><input type="checkbox" name="links" value="1"{% if links %} checked{% endif %}> Create the standard links inside the pod as planned</label>
+        <p class="field-help">Dual-homing from NT01 and NT02 to IT01–IT09, and the partner links between NT01 and NT02.</p>
+      </fieldset>
+      {% include "catalog/_reason_field.html" %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" data-action="create-pod">Create pod</button>
+        <a class="btn" href="{% url 'catalog:site' CATALOG_SITE %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+  <section class="panel grow-preview" aria-labelledby="pod-preview-heading" data-pod-preview>
+    <h2 id="pod-preview-heading">Add pod · what it creates</h2>
+    <dl class="grow-stats">
+      <div data-stat="racks"><dt>Racks</dt><dd>2 network + {{ pod.it_racks }} IT</dd></div>
+      <div data-stat="panels"><dt>Panels</dt><dd>{{ pod.counts.panels|thousands }}</dd></div>
+      <div data-stat="positions"><dt>Trunk positions</dt><dd>{{ pod.counts.positions|thousands }}</dd></div>
+      <div data-stat="ports"><dt>Ports</dt><dd>{{ pod.counts.ports|thousands }}</dd></div>
+      <div data-stat="links"><dt>Links inside the pod (planned)</dt><dd>{{ pod.plan.links|length }}</dd></div>
+    </dl>
+    {% if pod.message %}<div class="notice grow-warn" role="alert" data-capacity>{{ pod.message }}</div>{% endif %}
+    <p class="muted" data-note>Mesh and telecom-room links need spare positions there; add them by hand.</p>
+    <p class="field-help">From the templates {{ pod.network.name }} (NT01, NT02) and {{ pod.it.name }} (IT01–IT{{ pod.it_racks|stringformat:"02d" }}), as they are now.</p>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

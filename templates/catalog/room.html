@@ -13,6 +13,7 @@
 </div>
 <div class="page-actions">
   <a class="btn" href="{% url 'catalog:qr_labels' %}?scope=room&amp;room={{ room.pk }}" data-action="print-labels">Print rack QR labels</a>
+  {% if user.is_administrator %}<a class="btn" href="{% url 'catalog:admin_grow' %}?room={{ room.pk }}" data-action="add-rack">Add rack <span class="admin-tag">Admin</span></a>{% endif %}
 </div>
 
 <div class="elev-tools">

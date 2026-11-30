@@ -7,6 +7,7 @@ rules are enforced by PostgreSQL (migration 0002_database_rules); see docs/data-
 from __future__ import annotations
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.db import connection, models
 from django.db.models import F, Q
 from django.utils import timezone
@@ -28,6 +29,27 @@ class TrunkType(models.TextChoices):
 TRUNK_MEDIA = {TrunkType.MPO24: Media.FIBER, TrunkType.UTP6: Media.COPPER}
 TRUNK_PORTS = {TrunkType.MPO24: 12, TrunkType.UTP6: 6}
 MEDIA_TRUNK = {Media.FIBER: TrunkType.MPO24, Media.COPPER: TrunkType.UTP6}
+
+
+class PositionRole(models.TextChoices):
+    """What a position is for in the standard cabling, used to plan links (S14 A1)."""
+
+    NONE = "", "—"
+    NT01 = "nt01", "From NT01"
+    NT02 = "nt02", "From NT02"
+    IT = "it", "To an IT rack"
+    PARTNER = "partner", "To the partner rack"
+    OTHER = "other", "Other (by hand)"
+
+
+def roles_field():
+    """One role per position, 01 first (S14)."""
+    return ArrayField(
+        models.CharField(max_length=10, blank=True, choices=PositionRole.choices),
+        default=list,
+        blank=True,
+        verbose_name="position roles",
+    )
 
 
 class NeverDeleted(models.Model):
@@ -138,6 +160,7 @@ class Panel(NeverDeleted):
     template = models.ForeignKey(
         "PanelTemplate", null=True, blank=True, on_delete=models.PROTECT, related_name="panels"
     )
+    roles = roles_field()
 
     history = CatalogHistory()
 
@@ -416,6 +439,9 @@ class RackTemplateSlot(NeverDeleted):
     panel_template = models.ForeignKey(
         PanelTemplate, on_delete=models.PROTECT, related_name="slots"
     )
+    roles = roles_field()
+    # A panel removed from a template stays in history (nothing is deleted, S14 A4).
+    active = models.BooleanField(default=True)
 
     history = CatalogHistory()
 
@@ -423,7 +449,9 @@ class RackTemplateSlot(NeverDeleted):
         ordering = ["template", "-u_position"]
         constraints = [
             models.UniqueConstraint(
-                fields=["template", "u_position"], name="catalog_templateslot_unique_u"
+                fields=["template", "u_position"],
+                condition=Q(active=True),
+                name="catalog_templateslot_unique_u",
             ),
         ]
 
@@ -476,6 +504,12 @@ class Change(NeverDeleted):
         OVERRIDE = "override", "Override a port"
         END_OVERRIDE = "end_override", "End override"
         QR_ADDRESS = "qr_address", "QR code address"
+        ADD_RACK = "add_rack", "Add rack"
+        ADD_POD = "add_pod", "Add pod"
+        ADD_PANEL = "add_panel", "Add panel"
+        MOVE_PANEL = "move_panel", "Move panel"
+        EDIT_TEMPLATE = "edit_template", "Edit template"
+        MARK_INSTALLED = "mark_installed", "Mark installed"
         REVERT = "revert", "Revert"
         OTHER = "other", "Other"
 

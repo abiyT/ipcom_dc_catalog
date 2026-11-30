@@ -4,7 +4,7 @@
     <h2 id="drawer-heading">Change <span class="mono">#{{ c.pk }}</span> · {{ c.get_action_display }}</h2>
     <a class="btn btn-small" href="{{ close_url }}" aria-label="Close change #{{ c.pk }}">✕ Close</a>
   </div>
-  <p class="drawer-meta">{{ c.user.full_name|default:c.user.username|default:"System" }} · <time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M Y H:i" }}</time></p>
+  <p class="drawer-meta">{% firstof c.user.full_name c.user.username "System" %} · <time datetime="{{ c.created_at|date:'c' }}">{{ c.created_at|date:"j M Y H:i" }}</time></p>
   <p class="drawer-reason">Reason: “{{ c.reason }}”</p>
   {% if c.reverts %}<p data-reverts><a href="{% url 'catalog:history' %}?change={{ c.reverts.pk }}">Reverts #{{ c.reverts.pk }}</a> · {{ c.reverts.get_action_display }} {{ c.reverts.subject }}</p>{% endif %}
   {% if c.reverted_by_change %}<p data-reverted-by><span class="tag">Reverted</span> <a href="{% url 'catalog:history' %}?change={{ c.reverted_by_change.pk }}">Reverted by #{{ c.reverted_by_change.pk }}</a></p>{% endif %}

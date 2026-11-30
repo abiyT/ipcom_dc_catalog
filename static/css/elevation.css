@@ -456,3 +456,9 @@ a.card-main:hover .card-link {
   align-self: flex-start;
   font-size: 12px;
 }
+
+/* ------------------------------------------------------------------ panel move link (S14, admin) */
+.panel-move {
+  color: var(--muted);
+  font-size: 12px;
+}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mark installed {{ link.link_id }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/editing.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Links / <a href="{{ cancel_url }}">{{ link.link_id }}</a> / <b>Mark installed</b></p>
+<div class="page-title">
+  <h1>Mark installed · <span class="mono">{{ link.link_id }}</span></h1>
+  <p class="sub">{{ link.get_media_display }} · <span class="mono">{{ link.trunk_type }}</span> · planned → active</p>
+</div>
+{% include "catalog/_form_errors.html" %}
+<section class="panel">
+  <p class="mono">{{ link.end_a.trunk_position.label }} / {{ link.end_b.trunk_position.label }}</p>
+  <form method="post" class="stack" data-form="mark-installed">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_install_date">Install date</label>
+      <input id="id_install_date" name="install_date" type="date" value="{{ install_date }}" max="{{ today }}" aria-describedby="date-help">
+      <p class="field-help" id="date-help">Optional. Leave empty to keep the link's install date as it is.</p>
+    </div>
+    {% include "catalog/_reason_field.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" data-action="save">Mark installed</button>
+      <a class="btn" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
