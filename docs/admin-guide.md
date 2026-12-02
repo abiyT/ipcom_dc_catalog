@@ -30,6 +30,7 @@ Moving one end of a trunk to another position, in under 2 minutes.
 1. Open the position: from the rack elevation (`/racks/1/`), from Search (`/search/`) or from the rack's QR code on a phone.
 2. On the link (`/links/L0298/`) choose **Edit link** (`/links/L0298/repatch/`), pick which end stays and choose the new far end from the list of spare positions of the same media.
 3. Review, enter a reason and save. The old link is decommissioned, the new one gets the next link ID, both racks show it, and History records before and after.
+4. On the new link's page choose **Cable labels** and print its two labels (see Cable labels).
 
 The form refuses an occupied position, a different media or the same panel, with a plain message.
 
@@ -71,8 +72,22 @@ Admin → Grow (`/grow/`) and Admin → Templates (`/templates/`).
 
 ## QR labels
 
-- Racks → Print rack QR labels (`/qr/labels/`): a sheet per room, the whole site or selected racks. Each rack has one QR code with its permanent ID.
+- Racks → Print rack QR labels (`/qr/labels/`): a sheet per room, the whole site or selected racks. Each rack has one QR code with its permanent ID. The **Cable labels** tab on the same page prints cable labels (see Cable labels).
 - QR address (`/qr/address/`): the address in every QR code. Set it to the server's HTTPS address before printing; changing it later needs new labels.
+
+### Cable labels
+
+Two labels per link, one for each cable end (`/labels/cables/`, the **Cable labels** tab beside Rack QR labels). Both carry the link ID and the link line printed on both cable ends (`DC01-P03-NT01-FPP36-01 / DC01-P03-IT07-FPP41-01`), the media and trunk type, and an **End A** or **End B** tag so you know which end each goes on. Labels are worked out from where the link is now, so print new ones after a re-patch, a new link or a panel move.
+
+- **Links:** type link IDs (`L0298, L0374`). This is also what **Cable labels** on a link page opens. A decommissioned link has no labels; a planned one needs the tick below.
+- **Racks:** every link with an end in the ticked racks, each once. **Cable labels** on a rack page opens this for that rack.
+- **Room:** every link with an end in the pod or telecom room, links to other rooms included.
+- **Site:** every link (377 links, 754 labels).
+- **Include planned links** adds planned links (for example from Add pod), marked **Planned**, so you can label cables before they are installed. Decommissioned links never print.
+- **Start at label position** (1–24, left to right, top to bottom) finishes a part-used sheet.
+- **Download PDF** gives A4 pages of 3 × 8 labels, 63.5 × 33.9 mm. Print at actual size (100 %), not "fit to page".
+
+The 3 × 8 sheet is a placeholder until the label stock or label printer is chosen. To change it, edit `CABLE_LAYOUT` in `apps/catalog/labels_sheet.py` (label size, left and top margins, gap between columns) and the stock line in `templates/catalog/cable_labels.html`.
 
 ## Audit
 

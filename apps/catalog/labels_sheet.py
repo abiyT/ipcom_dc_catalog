@@ -23,7 +23,11 @@ PRINT = {"paper": "#FFFFFF", "ink": "#111827", "brand": "#293896", "rule": "#9CA
 
 @dataclass(frozen=True)
 class Layout:
-    """Label stock in millimetres. A4 2 × 6 is a placeholder until the stock is chosen."""
+    """Label stock in millimetres. A4 2 × 6 is a placeholder until the stock is chosen.
+
+    Labels fill the page inside `margin_mm` unless the stock gives its own label size, left and
+    top margins and the gaps between labels (S16: the cable label stock).
+    """
 
     page: tuple[float, float] = pdf.A4
     columns: int = 2
@@ -31,6 +35,10 @@ class Layout:
     margin_mm: float = 10
     padding_mm: float = 4
     qr_mm: float = 36
+    label_mm: tuple[float, float] | None = None
+    left_mm: float | None = None
+    top_mm: float | None = None
+    gap_mm: tuple[float, float] = (0, 0)
 
     @property
     def per_sheet(self) -> int:
@@ -38,6 +46,8 @@ class Layout:
 
     @property
     def label_size(self) -> tuple[float, float]:
+        if self.label_mm is not None:
+            return self.label_mm[0] * pdf.MM, self.label_mm[1] * pdf.MM
         width, height = self.page
         margin = self.margin_mm * pdf.MM
         return (width - 2 * margin) / self.columns, (height - 2 * margin) / self.rows
@@ -45,14 +55,28 @@ class Layout:
     def box(self, slot: int) -> tuple[float, float, float, float]:
         """(x, y, w, h) of label slot 0…per_sheet-1, left to right, top to bottom."""
         w, h = self.label_size
-        margin = self.margin_mm * pdf.MM
+        left = (self.margin_mm if self.left_mm is None else self.left_mm) * pdf.MM
+        top = (self.margin_mm if self.top_mm is None else self.top_mm) * pdf.MM
+        gap_x, gap_y = self.gap_mm[0] * pdf.MM, self.gap_mm[1] * pdf.MM
         column, row = slot % self.columns, slot // self.columns
-        x = margin + column * w
-        y = self.page[1] - margin - (row + 1) * h
+        x = left + column * w + column * gap_x
+        y = self.page[1] - top - (row + 1) * h - row * gap_y
         return x, y, w, h
 
 
 LAYOUT = Layout()
+
+# Cable labels (S16 A2): A4 3 × 8 labels of 63.5 × 33.9 mm, a common office-label sheet, as a
+# placeholder until the client chooses the stock or a label printer. Change it here only.
+CABLE_LAYOUT = Layout(
+    columns=3,
+    rows=8,
+    padding_mm=3,
+    label_mm=(63.5, 33.9),
+    left_mm=7.2,
+    top_mm=12.9,
+    gap_mm=(2.5, 0),
+)
 
 
 def room_words(room: Room) -> str:

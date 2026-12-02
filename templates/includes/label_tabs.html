@@ -1,0 +1,5 @@
+{% comment %}Label print pages (S16, WF-17): Rack QR labels · Cable labels. `active` names the current one.{% endcomment %}
+<nav class="admin-tabs label-tabs" aria-label="Label sheets" data-label-tabs>
+  <a href="{% url 'catalog:qr_labels' %}"{% if active == "rack" %} aria-current="page"{% endif %} data-tab="rack">Rack QR labels</a>
+  <a href="{% url 'catalog:cable_labels' %}"{% if active == "cable" %} aria-current="page"{% endif %} data-tab="cable">Cable labels</a>
+</nav>

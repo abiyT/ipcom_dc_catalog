@@ -15,6 +15,7 @@
   <a class="btn" href="{% url 'catalog:export_rack_grid' rack.pk %}" data-action="export-excel">Export Excel</a>
   <a class="btn" href="{% url 'catalog:export_rack_pdf' rack.pk %}" data-action="export-pdf">Export PDF</a>
   <a class="btn" href="{% url 'catalog:qr_labels' %}?scope=selected&amp;rack={{ rack.pk }}" data-action="print-label">Print QR label</a>
+  <a class="btn" href="{% url 'catalog:cable_labels' %}?scope=racks&amp;rack={{ rack.pk }}" data-action="cable-labels">Cable labels</a>
   {% if user.is_administrator %}
   <a class="btn" href="{% url 'catalog:panel_add' rack.pk %}" data-action="add-panel">Add panel <span class="admin-tag">Admin</span></a>
   {% if planned_count %}<a class="btn" href="{% url 'catalog:rack_install' rack.pk %}" data-action="mark-installed">Mark planned links installed ({{ planned_count }})</a>{% endif %}

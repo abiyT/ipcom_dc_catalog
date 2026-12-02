@@ -7,6 +7,7 @@
 
 {% block content %}
 <p class="crumbs mono"><a href="{{ site_url }}">{{ selection.site.code }}</a> / <b>Rack QR labels</b></p>
+{% include "includes/label_tabs.html" with active="rack" %}
 <div class="page-title">
   <h1>Rack QR labels</h1>
   <p class="sub">One label per rack, for the rack's front door. Each QR opens the rack's phone page by its permanent ID, so it keeps working after a rename.</p>

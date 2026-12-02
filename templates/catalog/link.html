@@ -14,6 +14,7 @@
   </div>
   <div class="page-actions">
     {% if trace_url and link.status != "decommissioned" %}<a class="btn" href="{{ trace_url }}">Trace</a>{% endif %}
+    {% if link.status != "decommissioned" %}<a class="btn" href="{% url 'catalog:cable_labels' %}?scope=links&amp;links={{ link.link_id }}" data-action="cable-labels">Cable labels</a>{% endif %}
     {% if user.is_administrator and link.status == "planned" %}
     <a class="btn btn-primary" href="{% url 'catalog:link_install' link.link_id %}" data-action="mark-installed">Mark installed</a>
     {% endif %}

@@ -411,12 +411,14 @@ def test_s07_qa09_ways_in(loaded, viewer_client, admin_client):
     summary = get(viewer_client, f"/racks/{nt01.pk}/?link=L0298")
     assert summary.anchor("Open link page")["href"] == "/links/L0298/"
 
-    # Amended by S11 v2: administrators get the S11 editing controls (checked by S11-QA-11);
-    # cable label printing (S16) is still absent for everyone.
+    # Amended by S11 v2: administrators get the S11 editing controls (checked by S11-QA-11).
+    # Changed by S16 (2026-12-02): everyone gets "Cable labels" for an active link (S16-QA-10).
     page = get(viewer_client, "/links/L0298/")
-    for control in ("Edit details", "Re-patch", "Decommission", "Override", "Cable labels"):
+    for control in ("Edit details", "Re-patch", "Decommission", "Override"):
         assert control not in page.text, control
-    assert "Cable labels" not in get(admin_client, "/links/L0298/").text
+    cable = "/labels/cables/?scope=links&links=L0298"
+    assert page.anchor("Cable labels")["href"] == cable
+    assert get(admin_client, "/links/L0298/").anchor("Cable labels")["href"] == cable
 
 
 def test_s07_qa10_page_speed(loaded, viewer_client, admin_user):

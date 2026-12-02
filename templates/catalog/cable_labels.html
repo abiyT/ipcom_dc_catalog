@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Cable labels{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/elevation.css' %}">
+<link rel="stylesheet" href="{% static 'css/qr-labels.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><a href="{{ site_url }}">{{ selection.site.code }}</a> / <b>Cable labels</b></p>
+{% include "includes/label_tabs.html" with active="cable" %}
+<div class="page-title">
+  <h1>Cable labels</h1>
+  <p class="sub">Two labels per link, one for each cable end. Both carry the link ID and both full end labels; the tag says which end each goes on.</p>
+</div>
+
+<div class="qr-layout">
+  <form class="panel qr-settings stack" method="get" action="{% url 'catalog:cable_labels' %}" aria-labelledby="settings-heading" data-cable-settings>
+    <h2 id="settings-heading" class="qr-heading">Print settings</h2>
+
+    <fieldset class="qr-fieldset">
+      <legend>Scope</legend>
+      <label class="qr-choice"><input type="radio" name="scope" value="links"{% if selection.scope == "links" %} checked{% endif %}> Links</label>
+      <label class="qr-choice"><input type="radio" name="scope" value="racks"{% if selection.scope == "racks" %} checked{% endif %}> Racks</label>
+      <label class="qr-choice"><input type="radio" name="scope" value="room"{% if selection.scope == "room" %} checked{% endif %}> Room</label>
+      <label class="qr-choice"><input type="radio" name="scope" value="site"{% if selection.scope == "site" %} checked{% endif %}> Site</label>
+    </fieldset>
+
+    <div class="field">
+      <label for="id_links">Link IDs</label>
+      <textarea id="id_links" name="links" rows="2" class="mono" placeholder="L0298, L0374" aria-describedby="links-help">{{ selection.link_text }}</textarea>
+      <p class="field-help" id="links-help">For "Links": separate IDs with commas, spaces or new lines.</p>
+    </div>
+
+    <details class="qr-racks"{% if selection.scope == "racks" %} open{% endif %}>
+      <summary>Racks for "Racks"{% if selection.rack_ids %} ({{ selection.rack_ids|length }} ticked){% endif %}</summary>
+      {% for room, room_racks in racks_by_room %}
+      <fieldset class="qr-fieldset">
+        <legend class="mono">{{ room.code }}</legend>
+        {% for rack in room_racks %}<label class="qr-choice mono"><input type="checkbox" name="rack" value="{{ rack.pk }}"{% if rack.pk in selection.rack_ids %} checked{% endif %}> {{ rack.code }}</label>{% endfor %}
+      </fieldset>
+      {% endfor %}
+    </details>
+
+    <div class="field">
+      <label for="id_room">Room</label>
+      <select id="id_room" name="room">
+        {% for room in rooms %}<option value="{{ room.pk }}"{% if selection.room and selection.room.pk == room.pk %} selected{% endif %}>{{ room.code }} · {{ room.get_room_type_display }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <label class="qr-choice"><input type="checkbox" name="planned" value="1"{% if selection.planned %} checked{% endif %} data-planned> Include planned links</label>
+
+    <div class="field">
+      <span class="qr-label-text">Label stock</span>
+      <p class="muted" data-stock>A4 · 3 × 8 labels, 63.5 × 33.9 mm (placeholder until the stock is chosen)</p>
+    </div>
+
+    <div class="field">
+      <label for="id_start">Start at label position</label>
+      <select id="id_start" name="start">
+        {% for n in slots %}<option value="{{ n }}"{% if n == selection.start %} selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+      <p class="field-help">Positions run left to right, top to bottom; use this to finish a part-used sheet.</p>
+    </div>
+
+    {% if selection.errors %}<div class="form-error" role="alert">{% for error in selection.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+
+    <div class="qr-buttons">
+      <button type="submit" class="btn">Update preview</button>
+      <button type="submit" class="btn btn-primary" formaction="{% url 'catalog:cable_labels_pdf' %}" data-download>Download PDF</button>
+    </div>
+  </form>
+
+  <section class="qr-preview" aria-labelledby="preview-heading">
+    <h2 id="preview-heading" class="qr-heading" data-preview-title>{{ selection.title }}</h2>
+    {% if not selection.errors %}
+    {% for sheet in selection.sheets %}
+    <div class="qr-sheet-head muted">Sheet {{ forloop.counter }} of {{ selection.sheets|length }}</div>
+    <ol class="qr-sheet cable-sheet" data-sheet="{{ forloop.counter }}" aria-label="Sheet {{ forloop.counter }}">
+      {% for label in sheet %}
+      {% if label %}
+      <li class="cable-label cable-{{ label.media }}" data-cable-label="{{ label.link_id }}" data-end="{{ label.end }}">
+        <span class="cable-head"><b class="cable-id">{{ label.link_id }}</b> <span class="cable-tag">{{ label.tag }}</span></span>
+        <span class="cable-line mono">{{ label.lines.0 }}</span>
+        <span class="cable-line mono">{{ label.lines.1 }}</span>
+        <span class="cable-media">{{ label.media_line }}</span>
+      </li>
+      {% else %}
+      <li class="cable-label qr-empty" data-slot-empty><span class="visually-hidden">Empty label</span></li>
+      {% endif %}
+      {% endfor %}
+    </ol>
+    {% endfor %}
+    {% else %}
+    <p class="muted">No labels to show.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

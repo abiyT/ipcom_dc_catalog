@@ -19,7 +19,7 @@ from django.views.decorators.http import require_http_methods, require_safe
 from apps.accounts.decorators import admin_required
 from apps.core import xlsx
 
-from . import labels_sheet, qr
+from . import cable_labels, labels_sheet, qr
 from . import services as catalog_services
 from .elevation import rack_elevation, racks_by_room
 from .history import change_reason
@@ -770,6 +770,51 @@ def qr_labels_pdf(request):
     today = timezone.localdate().isoformat()
     name = f"{selection.site.code}-rack-qr-labels-{selection.scope_code}-{today}.pdf"
     return _attachment(labels_sheet.pdf_bytes(selection), "application/pdf", name)
+
+
+# ---------------------------------------------------------------- S16: cable labels
+
+
+def _cable_selection(request):
+    site = get_object_or_404(Site, code=settings.CATALOG_SITE)
+    racks = labels_sheet.ordered_racks(site)
+    rooms = labels_sheet.rooms_of(site)
+    return cable_labels.select(request.GET, site, racks, rooms), racks, rooms
+
+
+@never_cache
+@require_safe
+def cable_label_sheet(request):
+    """Print settings and preview for cable labels (FR-14; WF-17, Cable labels tab)."""
+    selection, racks, rooms = _cable_selection(request)
+    racks_by_room = [(room, [r for r in racks if r.room_id == room.pk]) for room in rooms]
+    query = request.GET.urlencode()
+    return render(
+        request,
+        "catalog/cable_labels.html",
+        {
+            "selection": selection,
+            "rooms": rooms,
+            "racks_by_room": racks_by_room,
+            "slots": range(1, labels_sheet.CABLE_LAYOUT.per_sheet + 1),
+            "pdf_url": reverse("catalog:cable_labels_pdf") + (f"?{query}" if query else ""),
+            "site_url": reverse("catalog:site", args=[selection.site.code]),
+        },
+    )
+
+
+@never_cache
+@require_safe
+def cable_label_pdf(request):
+    """The cable labels as an A4 PDF of 3 × 8 labels (FR-14; S16 A2)."""
+    selection, _, _ = _cable_selection(request)
+    if selection.errors:
+        return HttpResponse(
+            " ".join(selection.errors), status=400, content_type="text/plain; charset=utf-8"
+        )
+    today = timezone.localdate().isoformat()
+    name = cable_labels.file_name(selection, today)
+    return _attachment(cable_labels.pdf_bytes(selection), "application/pdf", name)
 
 
 # ---------------------------------------------------------------- S10 v2: QR code address
