@@ -16,6 +16,13 @@
   <form method="post" class="stack" novalidate>
     {% csrf_token %}
     {% if form %}{% include "includes/field.html" with field=form.role %}{% endif %}
+    {% if action == "two-step-reset" %}
+    <div class="field">
+      <label for="id_reason">Reason</label>
+      <input id="id_reason" name="reason" type="text" value="{{ reason }}" maxlength="200" required{% if reason_error %} aria-invalid="true" aria-describedby="reason-error"{% endif %}>
+      {% if reason_error %}<p class="field-error" id="reason-error" role="alert">{{ reason_error }}</p>{% endif %}
+    </div>
+    {% endif %}
     {% if warning %}<input type="hidden" name="confirm" value="yes">{% endif %}
     <div class="form-actions">
       <button type="submit" class="btn {% if action == 'disable' or action == 'reset-password' %}btn-danger{% else %}btn-primary{% endif %}">{% if warning %}Yes, {{ info.button|lower }}{% else %}{{ info.button }}{% endif %}</button>

@@ -35,6 +35,10 @@ docker compose run --rm app ruff format --check .
 
 The full list of gates every change must pass is in [`docs/QA.md`](docs/QA.md).
 
+## On the server
+
+Installing, backing up and restoring on the client's server: [`docs/runbook.md`](docs/runbook.md). Everyday tasks for administrators: [`docs/admin-guide.md`](docs/admin-guide.md). Go-live acceptance record: [`docs/acceptance.md`](docs/acceptance.md).
+
 ## Where things are
 
 | Path | What |
@@ -43,10 +47,11 @@ The full list of gates every change must pass is in [`docs/QA.md`](docs/QA.md).
 | `apps/` | Django apps (`core`: base pages such as `/health/`) |
 | `templates/` | Base layout and page templates |
 | `static/` | Design tokens and base CSS, vendored fonts and HTMX (see `static/vendor/VENDOR.md`) |
-| `docker/` | Container entrypoint and nginx configuration |
+| `docker/` | Container entrypoint, nginx configuration (HTTP for development, HTTPS for the server) and the nightly backup |
 | `tests/` | Tests; `tests/slices/` holds each slice's QA tests |
 | `docs/` | PRD, slice list (`SLICES.md`) and plans (`slices/`), design system decisions, wireframes, QA gates |
 | `data/` | `corrected_links.csv`, the 377 corrected links to import |
+| `scripts/` | Smoke and HTTPS checks, test certificate, backup and restore checks, restore |
 
 ## How work is organised
 

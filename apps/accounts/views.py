@@ -1,5 +1,7 @@
+import time
 from urllib.parse import urlencode, urlsplit
 
+import segno
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_not_required
@@ -8,9 +10,9 @@ from django.urls import Resolver404, resolve
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_http_methods, require_POST
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from . import services
+from . import services, totp
 from .decorators import admin_required, password_change_exempt, viewer_may_write
 from .forms import ChangeOwnPasswordForm, CreateUserForm, FirstPasswordForm, RoleForm, SignInForm
 from .models import AccountEvent, User
@@ -35,6 +37,20 @@ def _failure_message(attempts_left: int) -> str:
         f"Wrong username or password. {attempts_left} {word} left before the account locks "
         f"for {services.LOCK_MINUTES} minutes."
     )
+
+
+def _code_failure_message(attempts_left: int) -> str:
+    word = "attempt" if attempts_left == 1 else "attempts"
+    return (
+        f"Wrong code. {attempts_left} {word} left before the account locks "
+        f"for {services.LOCK_MINUTES} minutes."
+    )
+
+
+WRONG_SETUP_CODE = "That code didn't match. Check the time on your phone and try again."
+TOO_SLOW = "Sign-in took too long. Start again."
+PENDING = "two_step"  # session key: a password accepted, waiting for the code (S15)
+SETUP = "two_step_setup"  # session key: the key being set up, until the first code matches
 
 
 PHONE_PAGES = ("phone_rack", "phone_position")
@@ -69,6 +85,9 @@ def sign_in(request):
     if request.user.is_authenticated and request.method == "GET":
         return redirect(next_url or resolve_url("core:home"))
 
+    if request.method == "POST" and request.POST.get("step") == "code":
+        return _code_step(request)
+
     form = SignInForm(request.POST or None)
     error = ""
     if request.method == "POST" and form.is_valid():
@@ -80,16 +99,19 @@ def sign_in(request):
             if user is None:
                 result = services.record_failure(username, request)
                 error = LOCKED_MESSAGE if result.locked else _failure_message(result.attempts_left)
+            elif user.two_step_on:
+                # The password is right; the code comes next (S15, WF-01 State C). Failures
+                # are cleared only when the code is right too.
+                request.session[PENDING] = {
+                    "user": user.pk,
+                    "at": time.time(),
+                    "next": next_url,
+                    "backend": user.backend,
+                }
+                return redirect("accounts:sign_in_code")
             else:
                 services.clear_failures(username)
-                login(request, user)
-                services.log_event(AccountEvent.Type.SIGN_IN, request=request, target=user)
-                if user.must_change_password:
-                    target = resolve_url("accounts:set_password")
-                    if next_url:
-                        target += "?" + urlencode({"next": next_url}, safe="/")
-                    return redirect(target)
-                return redirect(next_url or resolve_url("core:home"))
+                return _signed_in(request, user, next_url)
     elif request.method == "POST":
         error = "Enter your username and password."
 
@@ -98,6 +120,88 @@ def sign_in(request):
         "accounts/sign_in.html",
         {"form": form, "error": error, "next": next_url, "rack_label": _opening_rack(next_url)},
     )
+
+
+def _signed_in(request, user, next_url: str, backend: str | None = None):
+    login(request, user, backend=backend)
+    services.log_event(AccountEvent.Type.SIGN_IN, request=request, target=user)
+    if user.must_change_password:
+        target = resolve_url("accounts:set_password")
+        if next_url:
+            target += "?" + urlencode({"next": next_url}, safe="/")
+        return redirect(target)
+    return redirect(next_url or resolve_url("core:home"))
+
+
+def _pending(request):
+    """The account waiting for its code, or (None, response) when sign-in must start again."""
+    pending = request.session.get(PENDING)
+    if not pending:
+        return None, None, redirect("accounts:sign_in")
+    next_url = pending.get("next", "")
+    user = User.objects.filter(pk=pending.get("user"), is_active=True).first()
+    if user is None or not user.two_step_on:
+        request.session.pop(PENDING, None)
+        return None, None, redirect("accounts:sign_in")
+    if time.time() - pending.get("at", 0) > services.TWO_STEP_MINUTES * 60:
+        request.session.pop(PENDING, None)
+        page = render(
+            request,
+            "accounts/sign_in.html",
+            {
+                "form": SignInForm(),
+                "error": TOO_SLOW,
+                "next": next_url,
+                "rack_label": _opening_rack(next_url),
+            },
+            status=400,
+        )
+        return None, None, page
+    return user, pending, None
+
+
+def _code_page(request, next_url: str, error: str = ""):
+    return render(
+        request,
+        "accounts/sign_in_code.html",
+        {"error": error, "next": next_url, "rack_label": _opening_rack(next_url)},
+        status=400 if error else 200,
+    )
+
+
+@login_not_required
+@never_cache
+@require_safe
+def sign_in_code(request):
+    """The second sign-in step: a code from the authenticator app (S15, WF-01 State C).
+
+    The form posts to the sign-in page itself (step=code), which already accepts sign-in posts.
+    """
+    user, pending, stop = _pending(request)
+    if stop is not None:
+        return stop
+    return _code_page(request, pending.get("next", ""))
+
+
+@sensitive_post_parameters("code")
+def _code_step(request):
+    user, pending, stop = _pending(request)
+    if stop is not None:
+        return stop
+    next_url = pending.get("next", "")
+    if services.locked_until(user.username):
+        request.session.pop(PENDING, None)
+        return _code_page(request, next_url, LOCKED_MESSAGE)
+    if services.check_two_step_code(user, request.POST.get("code", "")):
+        request.session.pop(PENDING, None)
+        services.clear_failures(user.username)
+        return _signed_in(request, user, next_url, backend=pending.get("backend"))
+    services.log_event(AccountEvent.Type.TWO_STEP_FAILED, request=request, target=user)
+    result = services.record_failure(user.username, request)
+    if result.locked:
+        request.session.pop(PENDING, None)
+        return _code_page(request, next_url, LOCKED_MESSAGE)
+    return _code_page(request, next_url, _code_failure_message(result.attempts_left))
 
 
 @viewer_may_write
@@ -224,10 +328,19 @@ ACTIONS = {
         "button": "Unlock",
         "text": "Clears the failed sign-in attempts so the user can sign in at once.",
     },
+    "two-step-reset": {
+        "title": "Turn off two-step sign-in",
+        "button": "Turn off two-step sign-in",
+        "text": "For an administrator who lost the phone with the authenticator app. They sign "
+        "in with their password only, and can turn two-step sign-in on again from their "
+        "account page.",
+    },
 }
 
 
-def _action_page(request, target, action, *, form=None, warning="", error="", status=200):
+def _action_page(
+    request, target, action, *, form=None, warning="", error="", reason_error="", status=200
+):
     return render(
         request,
         "accounts/user_action.html",
@@ -238,6 +351,8 @@ def _action_page(request, target, action, *, form=None, warning="", error="", st
             "form": form,
             "warning": warning,
             "error": error,
+            "reason_error": reason_error,
+            "reason": request.POST.get("reason", "") if request.method == "POST" else "",
             "status_label": services.STATUSES[services.status_key(target)],
         },
         status=status,
@@ -330,3 +445,85 @@ def user_unlock(request, pk):
         messages.info(request, f"{target.username} is unlocked.")
         return redirect("accounts:users")
     return _action_page(request, target, "unlock")
+
+
+# ---------------------------------------------------------------- two-step sign-in (S15)
+
+
+@admin_required
+@sensitive_post_parameters("code")
+@never_cache
+@require_http_methods(["GET", "POST"])
+def two_step(request):
+    """Turn two-step sign-in on (QR code, first code) or off (current code). Administrators."""
+    user = request.user
+    error = ""
+    if user.two_step_on:
+        if request.method == "POST":
+            if services.turn_off_two_step(
+                user=user, code=request.POST.get("code", ""), request=request
+            ):
+                messages.success(request, "Two-step sign-in is off.")
+                return redirect("accounts:two_step")
+            error = WRONG_SETUP_CODE
+        context = {"on": True, "error": error}
+    else:
+        secret = request.session.get(SETUP) or totp.new_secret()
+        request.session[SETUP] = secret
+        if request.method == "POST":
+            if services.turn_on_two_step(
+                user=user, secret=secret, code=request.POST.get("code", ""), request=request
+            ):
+                request.session.pop(SETUP, None)
+                messages.success(request, "Two-step sign-in is on.")
+                return redirect("accounts:two_step")
+            error = WRONG_SETUP_CODE
+        uri = totp.provisioning_uri(secret, user.username)
+        context = {
+            "on": False,
+            "error": error,
+            # omitsize: a viewBox instead of a fixed size, so the code scales to its box
+            # (with a fixed size the page's 200 px box cropped it; S15 QA run 2026-12-01).
+            "qr_svg": segno.make(uri, error="m").svg_inline(
+                scale=5,
+                dark="#111827",
+                light="#ffffff",
+                title="QR code for DC Catalog",
+                omitsize=True,
+            ),
+            "key": totp.grouped(secret),
+        }
+    return render(request, "accounts/two_step.html", context, status=400 if error else 200)
+
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def user_two_step_reset(request, pk):
+    """Another administrator turns two-step sign-in off for an account that lost its phone."""
+    target = get_object_or_404(User, pk=pk)
+    if target.pk == request.user.pk:
+        return _action_page(
+            request,
+            target,
+            "two-step-reset",
+            error="Use your account page to turn off your own two-step sign-in.",
+            status=400,
+        )
+    if not target.two_step_on:
+        return _action_page(
+            request,
+            target,
+            "two-step-reset",
+            error=f"Two-step sign-in is already off for {target.username}.",
+            status=400 if request.method == "POST" else 200,
+        )
+    if request.method == "POST":
+        reason = request.POST.get("reason", "").strip()
+        if not reason:
+            return _action_page(
+                request, target, "two-step-reset", reason_error="Give a reason.", status=400
+            )
+        services.reset_two_step(actor=request.user, target=target, reason=reason, request=request)
+        messages.info(request, f"Two-step sign-in is off for {target.username}.")
+        return redirect("accounts:users")
+    return _action_page(request, target, "two-step-reset")

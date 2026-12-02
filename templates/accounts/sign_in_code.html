@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Two-step sign-in{% endblock %}
+{% block topbar %}{% endblock %}
+{% block page_class %} page-auth{% endblock %}
+
+{% block content %}
+<section class="auth-card touch" aria-labelledby="code-heading">
+  <span class="logo-slot" title="Awash Bank">Awash Bank</span>
+  <p class="auth-app">DC01 Port Mapping Catalog</p>
+  <h1 id="code-heading">Two-step sign-in</h1>
+  {% if rack_label %}<p class="auth-rack" data-rack-label>Sign in to open rack <b class="mono">{{ rack_label }}</b></p>{% endif %}
+  <p class="sub">Enter the 6-digit code from your authenticator app.</p>
+
+  {% if error %}<p class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ error }}</p>{% endif %}
+
+  <form method="post" action="{% url 'accounts:sign_in' %}" class="stack" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="step" value="code">
+    <div class="field">
+      <label for="id_code">Code</label>
+      <input id="id_code" name="code" type="text" class="mono" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" autofocus required>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Verify</button>
+  </form>
+
+  <p class="auth-help">Lost your phone? Ask another DC Catalog administrator to turn off two-step sign-in for your account. <a href="{% url 'accounts:sign_in' %}">Start again</a></p>
+</section>
+{% endblock %}

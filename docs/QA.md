@@ -20,7 +20,7 @@ If Docker is not available on the machine, the gates cannot be run in full. Say 
 | --- | --- | --- | --- |
 | G1 | Clean change set | `git status --porcelain`, then the secrets check below | Only this slice's files are changed, and no secrets are staged |
 | G2 | Lint and format | `docker compose run --rm app ruff check .` and `docker compose run --rm app ruff format --check .` | Both exit 0 |
-| G3 | Django system checks | `docker compose run --rm app python manage.py check` (from S15 also `python manage.py check --deploy` with production settings) | No errors |
+| G3 | Django system checks | `docker compose run --rm app python manage.py check`, and (from S15) with production settings: `docker compose run --rm -e DJANGO_DEBUG=0 -e DJANGO_HTTPS=1 -e DJANGO_SECRET_KEY=<50 random characters> -e DJANGO_ALLOWED_HOSTS=dccatalog.test app python manage.py check --deploy --fail-level WARNING` | No errors; the deploy check says "System check identified no issues (0 silenced)." |
 | G4 | Migrations complete | `docker compose run --rm app python manage.py makemigrations --check --dry-run` | "No changes detected" |
 | G5 | Full test suite (regression) | `docker compose run --rm app pytest -q` | All tests pass; none skipped without a recorded reason |
 | G6 | Images build | `docker compose build` and `docker compose -f compose.yaml build` | Both succeed (dev and prod images) |
@@ -43,6 +43,29 @@ docker compose run --rm app python scripts/smoke.py http://nginx
 ```
 
 Passes when it ends with "Smoke check passed."
+
+### HTTPS check of the server stack (from S15)
+
+Run for any slice that changes the server stack (`compose.yaml`, nginx, settings, static files). It starts the server stack under its own project name and ports, with a self-signed test certificate, and removes it afterwards:
+
+```
+docker compose run --rm --no-deps app sh scripts/make_test_cert.sh
+set HTTP_PORT=18080& set HTTPS_PORT=18443& set DJANGO_HTTPS=1
+docker compose -f compose.yaml -p dccatalog-https up -d --wait
+docker compose -f compose.yaml -p dccatalog-https run --rm app python scripts/https_check.py nginx
+docker compose -f compose.yaml -p dccatalog-https down -v
+```
+
+(`set …&` is Windows `cmd`; in a Linux shell put `HTTP_PORT=18080 HTTPS_PORT=18443 DJANGO_HTTPS=1` before each command.) Passes when it ends with "HTTPS check passed."
+
+### Backup and restore checks (from S15)
+
+```
+docker compose run --rm --entrypoint sh backup /scripts/backup_check.sh
+docker compose run --rm --entrypoint sh backup /scripts/restore_check.sh
+```
+
+Pass when they end with "Backup check passed." and "Restore check passed."
 
 ## Running one QA point
 

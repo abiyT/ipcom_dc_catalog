@@ -25,6 +25,14 @@ class User(AbstractUser):
     must_change_password = models.BooleanField(
         default=True, help_text="Set for temporary passwords; cleared when the user sets their own."
     )
+    # Two-step sign-in with an authenticator app (S15; administrators, optional).
+    totp_secret = models.CharField(
+        "two-step key", max_length=64, blank=True, help_text="Base32; blank when two-step is off."
+    )
+    totp_enabled_at = models.DateTimeField("two-step on since", null=True, blank=True)
+    totp_last_step = models.BigIntegerField(
+        null=True, blank=True, help_text="The last 30-second step accepted, so no code is reused."
+    )
 
     objects = UserManager()
 
@@ -39,6 +47,10 @@ class User(AbstractUser):
     @property
     def is_administrator(self) -> bool:
         return self.is_active and self.role == self.Role.ADMINISTRATOR
+
+    @property
+    def two_step_on(self) -> bool:
+        return self.totp_enabled_at is not None and bool(self.totp_secret)
 
     @property
     def display_name(self) -> str:
@@ -82,6 +94,10 @@ class AccountEvent(models.Model):
         DISABLED = "disabled", "Account disabled"
         ENABLED = "enabled", "Account enabled"
         UNLOCKED = "unlocked", "Account unlocked"
+        TWO_STEP_ON = "two_step_on", "Two-step sign-in turned on"
+        TWO_STEP_OFF = "two_step_off", "Two-step sign-in turned off"
+        TWO_STEP_RESET = "two_step_reset", "Two-step sign-in reset by an administrator"
+        TWO_STEP_FAILED = "two_step_failed", "Two-step code wrong"
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     event_type = models.CharField(max_length=32, choices=Type.choices)

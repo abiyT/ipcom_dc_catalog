@@ -1,0 +1,79 @@
+# DC Catalog · administrator guide
+
+Everyday tasks for the administrators of the DC01 Port Mapping Catalog. Viewers can read every page; only administrators change data, and every change asks for a reason and is written to the change log (History). Installation, backups and restores are in `docs/runbook.md`.
+
+Labels are never typed: they come from where things are (`DC01-P03-IT07-FPP41-01` is pod P03, rack IT07, fiber panel at U41, position 01). Link IDs (L0298) never change.
+
+## Users and roles
+
+Admin → Users (`/users/`).
+
+- Two roles: **viewers** read, **administrators** change data. Keep at least 2 administrators, so one can unlock or reset the other; the page warns before you leave only one.
+- **Create user:** name, username and role; a temporary password is shown once. Give it to the person; they must replace it at their first sign-in (at least 12 characters).
+- Row menu (⋯): reset password (new temporary password), change role, disable or enable (nothing is deleted), unlock (after 5 failed sign-ins an account locks for 15 minutes).
+- The 2FA column shows who uses two-step sign-in.
+
+## Two-step sign-in
+
+Recommended for every administrator. Account menu (your initials) → Two-step sign-in (`/account/two-step/`).
+
+1. Install an authenticator app on your phone (Microsoft Authenticator, Google Authenticator or similar).
+2. Scan the QR code on the page (or type the key shown under it) and enter the 6-digit code the app shows. The page then says "Two-step sign-in: on".
+3. From now on, sign-in asks for the code after your password. Wrong codes count toward the same 5-attempt lock.
+4. To turn it off, enter a current code on the same page.
+5. **Lost phone:** another administrator opens Users → ⋯ → Turn off two-step sign-in for your account, with a reason. You then sign in with your password and can turn it on again with your new phone.
+
+## Re-patch a link
+
+Moving one end of a trunk to another position, in under 2 minutes.
+
+1. Open the position: from the rack elevation (`/racks/1/`), from Search (`/search/`) or from the rack's QR code on a phone.
+2. On the link (`/links/L0298/`) choose **Edit link** (`/links/L0298/repatch/`), pick which end stays and choose the new far end from the list of spare positions of the same media.
+3. Review, enter a reason and save. The old link is decommissioned, the new one gets the next link ID, both racks show it, and History records before and after.
+
+The form refuses an occupied position, a different media or the same panel, with a plain message.
+
+## Add or decommission a link
+
+- **Add a link** between two spare positions (`/links/new/`): choose end B, status active or planned, the trunk details if known, and a reason.
+- **Decommission** (`/links/L0298/decommission/`): the link stays in history and its positions become spare.
+- **Planned links** (from Grow) become active with **Mark installed** on the link, or **Mark planned links installed** on the rack page for all of a rack's planned links.
+
+## Trunk details and port status
+
+- **Trunk details** on a link (`/links/L0298/details/`): cable ID, length, MPO polarity method, install date, note.
+- **Port status** (`/ports/DC01-P03-IT07-FPP41-01-P07/status/`): free or in use follow the link; set **faulty** or **reserved** with a note when needed.
+- **Override a port's mapping** (`/links/L0298/override/`) when one core is rerouted inside a trunk, with a reason; end it from the link page when repaired.
+
+## Change log and revert
+
+History (`/history/`) lists every change: who, when, what and why. Filter by user, date, rack, link or action, and open a change to see before and after.
+
+- **Revert** a change from its drawer, with a reason. A revert is itself a change. Revert the newest change first; a revert that would break a rule (for example a position used again since) is refused.
+- Adding racks, pods, panels, templates or the site build can't be reverted, because nothing is ever deleted.
+
+## Bulk import
+
+Import (`/import/`): upload a link list as `.csv` or `.xlsx` in the import format (`docs/import-format.md`, or download the template there). The dry run lists every error by row; nothing is saved until it is clean. Commit saves all rows or none, with a reason. An export of the link list re-imports with no changes.
+
+## Exports
+
+Exports (`/exports/`), for everyone: the link list (Excel or CSV, in the import format), the rack elevation grid in the old workbook layout (whole site or one rack), the rack drawing as PDF (one rack or a room), the utilisation report (`/utilisation/`) and the change log (CSV).
+
+## Grow the site
+
+Admin → Grow (`/grow/`) and Admin → Templates (`/templates/`).
+
+- **Add rack:** room, rack code (the next free one is suggested), template. The preview shows the panels, positions, ports and labels that will be created and checks capacity before saving. The standard links can be created as planned when the network racks have room; otherwise add panels first.
+- **Add pod** (`/grow/pod/`): 2 network racks and 9 IT racks from the standard templates, with the 75 links inside the pod as planned. Links to other pods and the telecom rooms are added by hand.
+- **Add panel** and **Move** on a rack page: a free U and a panel template; labels follow a move and the old ones stay in history.
+- **Templates:** rack templates (panels at U positions, each position's role in the standard cabling) and panel templates. Changing a template never changes racks already built from it.
+
+## QR labels
+
+- Racks → Print rack QR labels (`/qr/labels/`): a sheet per room, the whole site or selected racks. Each rack has one QR code with its permanent ID.
+- QR address (`/qr/address/`): the address in every QR code. Set it to the server's HTTPS address before printing; changing it later needs new labels.
+
+## Audit
+
+Every six months, compare a sample of racks with their pages (at least 2 IT racks and both network racks per pod, and both telecom racks) and fix differences with re-patches, each with a reason. Physical changes made without updating the catalog are the main risk to its accuracy (PRD).

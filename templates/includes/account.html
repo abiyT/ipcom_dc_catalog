@@ -5,6 +5,7 @@
     <div class="menu-panel">
       <p class="menu-name">{{ user.display_name }}<span class="mono">{{ user.username }}</span></p>
       <a class="menu-item" href="{% url 'accounts:change_password' %}">Change password</a>
+      {% if user.is_administrator %}<a class="menu-item" href="{% url 'accounts:two_step' %}">Two-step sign-in</a>{% endif %}
       <form method="post" action="{% url 'accounts:sign_out' %}">
         {% csrf_token %}
         <button type="submit" class="menu-item">Sign out</button>

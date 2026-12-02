@@ -367,7 +367,8 @@ def test_s00_qa10_no_external_urls(client):
 def test_s00_qa12_compose_shape():
     compose = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
     services = compose["services"]
-    assert set(services) == {"app", "db", "nginx"}
+    # S15 amendment v2: the nightly backup helper runs next to app, db and nginx.
+    assert set(services) == {"app", "db", "nginx", "backup"}
     for name, service in services.items():
         assert service.get("restart") == "unless-stopped", name
     db = services["db"]

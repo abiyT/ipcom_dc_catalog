@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Two-step sign-in{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Account / <b>Two-step sign-in</b></p>
+<div class="page-title">
+  <h1>Two-step sign-in</h1>
+  <p class="sub">A code from an authenticator app on your phone, asked after your password. Recommended for administrators.</p>
+</div>
+<section class="panel form-panel" data-two-step="{% if on %}on{% else %}off{% endif %}">
+  <p class="two-step-status"><b>Two-step sign-in: {% if on %}on{% else %}off{% endif %}</b>{% if on and user.totp_enabled_at %} · since {{ user.totp_enabled_at|date:"Y-m-d H:i" }}{% endif %}</p>
+  {% if error %}<p class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ error }}</p>{% endif %}
+  {% if on %}
+  <p>To turn it off, enter a current code from your app.</p>
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_code">Code</label>
+      <input id="id_code" name="code" type="text" class="mono" inputmode="numeric" maxlength="7" autocomplete="one-time-code" required>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-danger" data-action="turn-off">Turn off two-step sign-in</button></div>
+  </form>
+  {% else %}
+  <ol class="stack">
+    <li>Open an authenticator app on your phone (for example Microsoft Authenticator or Google Authenticator) and add an account by scanning this QR code.
+      <figure class="two-step-qr" data-qr>{{ qr_svg|safe }}</figure>
+      <p class="field-help">Can't scan? Enter this key in the app (time-based): <span class="mono" data-key>{{ key }}</span></p>
+    </li>
+    <li>Enter the 6-digit code the app shows for "DC Catalog".</li>
+  </ol>
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_code">Code</label>
+      <input id="id_code" name="code" type="text" class="mono" inputmode="numeric" maxlength="7" autocomplete="one-time-code" required>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary" data-action="turn-on">Turn on two-step sign-in</button></div>
+  </form>
+  <p class="field-help">If you lose your phone, another administrator can turn it off for your account.</p>
+  {% endif %}
+</section>
+{% endblock %}

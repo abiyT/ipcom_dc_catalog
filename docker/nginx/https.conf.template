@@ -1,0 +1,56 @@
+# DC Catalog reverse proxy on the server (S15): HTTPS with the client's certificate.
+# Rendered by the nginx image at start (envsubst): ${HTTPS_PORT} is the published HTTPS port.
+# Development uses docker/nginx/default.conf (plain HTTP) instead; see compose.override.yaml.
+
+upstream dccatalog_app {
+    server app:8000;
+}
+
+# Plain HTTP only redirects to HTTPS.
+server {
+    listen 80;
+    server_name _;
+    server_tokens off;
+
+    location / {
+        return 301 https://$host:${HTTPS_PORT}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name _;
+    server_tokens off;
+
+    # The client's certificate (with its chain) and key, from certs/ on the server (never
+    # committed). scripts/make_test_cert.sh makes a self-signed pair for testing.
+    ssl_certificate /etc/nginx/certs/cert.pem;
+    ssl_certificate_key /etc/nginx/certs/key.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Large enough for bulk import uploads (S03).
+    client_max_body_size 10m;
+
+    location /static/ {
+        alias /srv/static/;
+        # File names carry a version (manifest storage), so they can be cached for long.
+        expires 30d;
+        add_header X-Content-Type-Options nosniff always;
+        access_log off;
+    }
+
+    location / {
+        proxy_pass http://dccatalog_app;
+        # The browser's host with its port (S10 v2), so QR addresses and CSRF checks keep it.
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_redirect off;
+        proxy_read_timeout 60s;
+    }
+}

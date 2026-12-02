@@ -14,3 +14,7 @@ venv
 staticfiles
 media
 docs
+certs
+backups
+backups-offsite
+Claude outputs

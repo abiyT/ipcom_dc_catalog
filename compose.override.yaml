@@ -15,3 +15,11 @@ services:
     volumes:
       - .:/app
       - static:/app/staticfiles
+
+  nginx:
+    # Development (S15): plain HTTP with default.conf; the server's HTTPS template is rendered
+    # into an unused folder, so it never replaces this file.
+    environment:
+      NGINX_ENVSUBST_OUTPUT_DIR: /tmp/unused-templates
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro

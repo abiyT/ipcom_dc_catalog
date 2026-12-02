@@ -230,3 +230,63 @@ def set_active(*, actor: User, target: User, active: bool, request=None) -> None
 def unlock(*, actor: User, target: User, request=None) -> None:
     clear_failures(target.username)
     log_event(AccountEvent.Type.UNLOCKED, request=request, actor=actor, target=target)
+
+
+# ---------------------------------------------------------------- two-step sign-in (S15)
+
+TWO_STEP_MINUTES = 5
+
+
+def turn_on_two_step(*, user: User, secret: str, code: str, request=None) -> bool:
+    """Turn two-step sign-in on after the first code from the app matches; False if not."""
+    from . import totp
+
+    step = totp.verify(secret, code)
+    if step is None:
+        return False
+    user.totp_secret = secret
+    user.totp_enabled_at = _now()
+    user.totp_last_step = step
+    user.save(update_fields=["totp_secret", "totp_enabled_at", "totp_last_step"])
+    log_event(AccountEvent.Type.TWO_STEP_ON, request=request, actor=user, target=user)
+    return True
+
+
+def check_two_step_code(user: User, code: str) -> bool:
+    """Accept a current, unused code and remember its step, so it can't be used again."""
+    from . import totp
+
+    step = totp.verify(user.totp_secret, code, last_step=user.totp_last_step)
+    if step is None:
+        return False
+    user.totp_last_step = step
+    user.save(update_fields=["totp_last_step"])
+    return True
+
+
+def _clear_two_step(user: User) -> None:
+    user.totp_secret = ""
+    user.totp_enabled_at = None
+    user.totp_last_step = None
+    user.save(update_fields=["totp_secret", "totp_enabled_at", "totp_last_step"])
+
+
+def turn_off_two_step(*, user: User, code: str, request=None) -> bool:
+    """Turn two-step sign-in off with a current code from the app; False if the code is wrong."""
+    if not check_two_step_code(user, code):
+        return False
+    _clear_two_step(user)
+    log_event(AccountEvent.Type.TWO_STEP_OFF, request=request, actor=user, target=user)
+    return True
+
+
+def reset_two_step(*, actor: User, target: User, reason: str, request=None) -> None:
+    """Another administrator turns two-step sign-in off for an account that lost its phone."""
+    _clear_two_step(target)
+    log_event(
+        AccountEvent.Type.TWO_STEP_RESET,
+        request=request,
+        actor=actor,
+        target=target,
+        reason=reason,
+    )

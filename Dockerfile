@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # DC Catalog application image.
 #   prod: what runs on the server (gunicorn, no test or lint tools)
-#   dev:  adds pytest, ruff and git for local work and QA (selected by compose.override.yaml)
+#   dev:  adds pytest, ruff, git and openssl for local work and QA (selected by compose.override.yaml)
 
 FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -25,7 +25,7 @@ CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers
 
 FROM base AS dev
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git \
+    && apt-get install -y --no-install-recommends git openssl \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements-dev.txt ./
 RUN pip install -r requirements-dev.txt
