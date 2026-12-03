@@ -98,6 +98,8 @@ class AccountEvent(models.Model):
         TWO_STEP_OFF = "two_step_off", "Two-step sign-in turned off"
         TWO_STEP_RESET = "two_step_reset", "Two-step sign-in reset by an administrator"
         TWO_STEP_FAILED = "two_step_failed", "Two-step code wrong"
+        API_TOKEN_ISSUED = "api_token_issued", "API token issued"
+        API_TOKEN_REVOKED = "api_token_revoked", "API token revoked"
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     event_type = models.CharField(max_length=32, choices=Type.choices)
@@ -124,3 +126,41 @@ class AccountEvent(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError("Account events cannot be deleted.")
+
+
+class ApiToken(models.Model):
+    """A personal read-only API token (S17 A1). It acts as its user, with the user's role.
+
+    The token itself is shown once when issued; only its SHA-256 hash and the first 8
+    characters after "dcc_" are kept. Tokens are revoked, never deleted.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="api_tokens")
+    name = models.CharField(max_length=100)
+    prefix = models.CharField(max_length=8)
+    key_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    revoke_reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.user.username})"
+
+    @property
+    def active(self) -> bool:
+        return self.revoked_at is None
+
+    @property
+    def shown_prefix(self) -> str:
+        return f"dcc_{self.prefix}…"
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("API tokens are revoked, never deleted.")

@@ -72,7 +72,7 @@ Rules:
 | S14 | Grow from templates | Add rack, add pod, manage templates (WF-12, WF-13) | S10, S11 | shipped |
 | S15 | Go-live hardening | Admin 2FA, HTTPS, backups and restore test, performance, guides | S05, S08, S09, S12, S13, S14 | shipped |
 | S16 | Cable labels *(Should)* | FR-14 | S07, S10 | shipped |
-| S17 | Read-only API *(Should)* | FR-15 | S03 | todo |
+| S17 | Read-only API *(Should)* | FR-15 | S03 | shipped |
 
 ## Work order
 

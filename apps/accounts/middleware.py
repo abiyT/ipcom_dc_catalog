@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 
 from django.contrib.auth.middleware import LoginRequiredMiddleware
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, resolve_url
 from django.utils.deprecation import MiddlewareMixin
 
@@ -66,4 +66,7 @@ class ViewerWriteGuardMiddleware(MiddlewareMixin):
             return None
         if getattr(request.user, "is_administrator", False):
             return None
+        if request.path.startswith("/api/"):
+            # The read-only API answers in JSON (S17).
+            return JsonResponse({"detail": "The API is read-only."}, status=403)
         raise PermissionDenied("You need an administrator account to change data.")

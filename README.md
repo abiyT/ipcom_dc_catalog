@@ -37,7 +37,7 @@ The full list of gates every change must pass is in [`docs/QA.md`](docs/QA.md).
 
 ## On the server
 
-Installing, backing up and restoring on the client's server: [`docs/runbook.md`](docs/runbook.md). Everyday tasks for administrators: [`docs/admin-guide.md`](docs/admin-guide.md). Go-live acceptance record: [`docs/acceptance.md`](docs/acceptance.md).
+Installing, backing up and restoring on the client's server: [`docs/runbook.md`](docs/runbook.md). Everyday tasks for administrators: [`docs/admin-guide.md`](docs/admin-guide.md). Go-live acceptance record: [`docs/acceptance.md`](docs/acceptance.md). Read-only API for other systems: [`docs/api.md`](docs/api.md).
 
 ## Where things are
 

@@ -47,6 +47,7 @@
               <a class="menu-item" href="{% url 'accounts:user_role' u.pk %}">Change role</a>
               {% if u.is_active %}<a class="menu-item" href="{% url 'accounts:user_disable' u.pk %}">Disable</a>{% else %}<a class="menu-item" href="{% url 'accounts:user_enable' u.pk %}">Enable</a>{% endif %}
               {% if row.status_key == "locked" %}<a class="menu-item" href="{% url 'accounts:user_unlock' u.pk %}">Unlock</a>{% endif %}
+              <a class="menu-item" href="{% url 'accounts:user_api_tokens' u.pk %}" data-action="api-tokens">API tokens</a>
               {% if u.two_step_on and u.pk != user.pk %}<a class="menu-item" href="{% url 'accounts:user_two_step_reset' u.pk %}" data-action="two-step-reset">Turn off two-step sign-in</a>{% endif %}
             </div>
           </details>

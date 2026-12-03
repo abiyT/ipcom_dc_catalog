@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}API token issued{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <a href="{% url 'accounts:users' %}">Users</a> / <b>{{ target.username }}</b> / <b>API tokens</b></p>
+<div class="page-title">
+  <h1>API token issued</h1>
+  <p class="sub">“{{ token.name }}” for <span class="mono">{{ target.username }}</span></p>
+</div>
+<section class="panel form-panel stack">
+  <p class="form-warning" role="status"><span class="form-error-mark" aria-hidden="true">!</span>Copy it now; it can't be shown again.</p>
+  <div class="field">
+    <label for="id_token">Token</label>
+    <input id="id_token" class="mono" type="text" value="{{ raw }}" readonly data-new-token>
+  </div>
+  <p>Send it with every request as <span class="mono">Authorization: Bearer &lt;token&gt;</span>. Keep it out of shared files; revoke it here if it leaks.</p>
+  <div class="form-actions"><a class="btn btn-primary" href="{% url 'accounts:user_api_tokens' target.pk %}">Done</a></div>
+</section>
+{% endblock %}

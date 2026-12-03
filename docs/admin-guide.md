@@ -13,6 +13,14 @@ Admin → Users (`/users/`).
 - Row menu (⋯): reset password (new temporary password), change role, disable or enable (nothing is deleted), unlock (after 5 failed sign-ins an account locks for 15 minutes).
 - The 2FA column shows who uses two-step sign-in.
 
+### API tokens
+
+Other systems read the catalog through the read-only API (`/api/`; details in `docs/api.md`). A script signs in with a token, not a password.
+
+- Admin → Users → the user's menu (⋯) → **API tokens** (`/users/`). **Issue token** with a name (for example "NMS sync") and a reason. The token is shown **once**; copy it into the other system then. Only its first characters are kept, so it can't be shown again.
+- The token acts as that user, with that user's role, and can only read. Give each system its own viewer account and token.
+- The list shows when each token was issued and by whom, when it was last used, and whether it is active. **Revoke** (with a reason) stops a token at once; disabling the user stops all of theirs. Issuing and revoking are recorded with your name.
+
 ## Two-step sign-in
 
 Recommended for every administrator. Account menu (your initials) → Two-step sign-in (`/account/two-step/`).

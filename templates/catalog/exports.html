@@ -68,5 +68,18 @@
       <a href="{% url 'catalog:history' %}">Open history</a>
     </div>
   </section>
+
+  <section class="panel export-card" aria-labelledby="api-heading" data-card="api">
+    <h2 id="api-heading">Read-only API</h2>
+    <p>For other systems: racks, panels, positions, ports and links as JSON. Signed-in browsers can open these; scripts send an API token from Admin → Users → API tokens. The guide is <span class="mono">docs/api.md</span>.</p>
+    <ul class="api-list">
+      <li><span class="api-method">GET</span> <a class="mono" href="/api/racks/" data-api>/api/racks/</a></li>
+      <li><span class="api-method">GET</span> <a class="mono" href="/api/panels/?rack=DC01-P03-NT01" data-api>/api/panels/?rack=DC01-P03-NT01</a></li>
+      <li><span class="api-method">GET</span> <a class="mono" href="/api/positions/?label=P03-IT07" data-api>/api/positions/?label=P03-IT07</a></li>
+      <li><span class="api-method">GET</span> <a class="mono" href="/api/ports/?status=faulty" data-api>/api/ports/?status=faulty</a></li>
+      <li><span class="api-method">GET</span> <a class="mono" href="/api/links/?media=fiber" data-api>/api/links/?media=fiber</a></li>
+    </ul>
+    <p class="muted" data-api-note>JSON · same sign-in and roles</p>
+  </section>
 </div>
 {% endblock %}

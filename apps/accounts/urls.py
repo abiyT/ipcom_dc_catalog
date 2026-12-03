@@ -19,4 +19,10 @@ urlpatterns = [
     path("users/<int:pk>/enable/", views.user_enable, name="user_enable"),
     path("users/<int:pk>/unlock/", views.user_unlock, name="user_unlock"),
     path("users/<int:pk>/two-step/", views.user_two_step_reset, name="user_two_step_reset"),
+    path("users/<int:pk>/api-tokens/", views.user_api_tokens, name="user_api_tokens"),
+    path(
+        "users/<int:pk>/api-tokens/<int:token_pk>/revoke/",
+        views.user_api_token_revoke,
+        name="user_api_token_revoke",
+    ),
 ]

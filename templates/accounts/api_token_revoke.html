@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Revoke API token{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <a href="{% url 'accounts:users' %}">Users</a> / <b>{{ target.username }}</b> / <a href="{% url 'accounts:user_api_tokens' target.pk %}">API tokens</a></p>
+<div class="page-title">
+  <h1>Revoke API token</h1>
+  <p class="sub">“{{ token.name }}” · <span class="mono">{{ token.shown_prefix }}</span> · <span class="mono">{{ target.username }}</span></p>
+</div>
+<section class="panel form-panel">
+  {% if token.active %}
+  <p>The token stops working at once. Systems using it will get “Invalid or revoked API token.”</p>
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_reason">Reason</label>
+      <input id="id_reason" name="reason" type="text" maxlength="200" required{% if error %} aria-invalid="true" aria-describedby="reason-error"{% endif %}>
+      {% if error %}<p class="field-error" id="reason-error" role="alert">{{ error }}</p>{% endif %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger">Revoke</button>
+      <a class="btn" href="{% url 'accounts:user_api_tokens' target.pk %}">Cancel</a>
+    </div>
+  </form>
+  {% else %}
+  <p>This token is already revoked.</p>
+  <div class="form-actions"><a class="btn" href="{% url 'accounts:user_api_tokens' target.pk %}">Back</a></div>
+  {% endif %}
+</section>
+{% endblock %}

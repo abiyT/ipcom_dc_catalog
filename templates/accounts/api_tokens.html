@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}API tokens · {{ target.username }}{% endblock %}
+
+{% block content %}
+<p class="crumbs mono">DC01 / Admin / <a href="{% url 'accounts:users' %}">Users</a> / <b>{{ target.username }}</b> / <b>API tokens</b></p>
+<div class="page-title">
+  <h1>API tokens</h1>
+  <p class="sub">{{ target.display_name }} · <span class="mono">{{ target.username }}</span> · {{ target.role_badge }} · {{ status_label }}</p>
+</div>
+
+<section class="panel form-panel stack" aria-labelledby="tokens-heading">
+  <h2 id="tokens-heading">Tokens</h2>
+  <p>A token lets a script or another system read the catalog through the read-only API (<span class="mono">/api/</span>) as <span class="mono">{{ target.username }}</span>. It can't change anything. Send it as <span class="mono">Authorization: Bearer &lt;token&gt;</span>; see <span class="mono">docs/api.md</span>.</p>
+  {% if tokens %}
+  <div class="table-wrap">
+    <table class="table" data-tokens>
+      <thead><tr><th scope="col">Name</th><th scope="col">Token</th><th scope="col">Created</th><th scope="col">Last used</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        {% for t in tokens %}
+        <tr data-token="{{ t.name }}">
+          <td>{{ t.name }}</td>
+          <td class="mono" data-prefix>{{ t.shown_prefix }}</td>
+          <td data-created>{{ t.created_at|date:"j M Y H:i" }} by {{ t.created_by.username }}</td>
+          <td data-last-used>{% if t.last_used_at %}{{ t.last_used_at|date:"j M Y H:i" }}{% else %}Never{% endif %}</td>
+          <td data-status>{% if t.active %}Active{% else %}Revoked {{ t.revoked_at|date:"j M Y H:i" }} by {{ t.revoked_by.username }}{% endif %}</td>
+          <td>{% if t.active %}<a class="btn btn-small" href="{% url 'accounts:user_api_token_revoke' target.pk t.pk %}" data-action="revoke">Revoke</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted" data-no-tokens>No API tokens for this user.</p>
+  {% endif %}
+</section>
+
+<section class="panel form-panel" aria-labelledby="issue-heading">
+  <h2 id="issue-heading">Issue token</h2>
+  <p>The token is shown once, right after you issue it. Tip: give each system its own viewer account and token.</p>
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_name">Name</label>
+      <input id="id_name" name="name" type="text" value="{{ values.name }}" maxlength="100" placeholder="NMS sync" required{% if errors.name %} aria-invalid="true" aria-describedby="name-error"{% endif %}>
+      {% if errors.name %}<p class="field-error" id="name-error" role="alert">{{ errors.name }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="id_reason">Reason</label>
+      <input id="id_reason" name="reason" type="text" value="{{ values.reason }}" maxlength="200" required{% if errors.reason %} aria-invalid="true" aria-describedby="reason-error"{% endif %}>
+      {% if errors.reason %}<p class="field-error" id="reason-error" role="alert">{{ errors.reason }}</p>{% endif %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Issue token</button>
+      <a class="btn" href="{% url 'accounts:users' %}">Back to users</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

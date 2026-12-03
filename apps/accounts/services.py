@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -10,7 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from .models import AccountEvent, SignInThrottle, User
+from .models import AccountEvent, ApiToken, SignInThrottle, User
 
 MAX_FAILURES = getattr(settings, "SIGN_IN_MAX_FAILURES", 5)
 LOCK_MINUTES = getattr(settings, "SIGN_IN_LOCK_MINUTES", 15)
@@ -290,3 +291,75 @@ def reset_two_step(*, actor: User, target: User, reason: str, request=None) -> N
         target=target,
         reason=reason,
     )
+
+
+# ---------------------------------------------------------------- API tokens (S17)
+
+API_TOKEN_PREFIX = "dcc_"
+API_TOKEN_LENGTH = 40  # characters after the prefix (secrets.token_urlsafe(30) gives 40)
+API_TOKEN_TOUCH_SECONDS = 60
+
+
+def api_token_hash(raw: str) -> str:
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def issue_api_token(
+    *, actor: User, target: User, name: str, reason: str, request=None
+) -> tuple[ApiToken, str]:
+    """Create a read-only API token for `target`; the token text is returned once only."""
+    raw = API_TOKEN_PREFIX + secrets.token_urlsafe(30)
+    token = ApiToken.objects.create(
+        user=target,
+        name=name,
+        prefix=raw[len(API_TOKEN_PREFIX) : len(API_TOKEN_PREFIX) + 8],
+        key_hash=api_token_hash(raw),
+        created_by=actor,
+    )
+    log_event(
+        AccountEvent.Type.API_TOKEN_ISSUED,
+        request=request,
+        actor=actor,
+        target=target,
+        token=name,
+        prefix=token.prefix,
+        reason=reason,
+    )
+    return token, raw
+
+
+def revoke_api_token(*, actor: User, token: ApiToken, reason: str, request=None) -> None:
+    if token.revoked_at is not None:
+        return
+    token.revoked_at = _now()
+    token.revoked_by = actor
+    token.revoke_reason = reason
+    token.save(update_fields=["revoked_at", "revoked_by", "revoke_reason"])
+    log_event(
+        AccountEvent.Type.API_TOKEN_REVOKED,
+        request=request,
+        actor=actor,
+        target=token.user,
+        token=token.name,
+        prefix=token.prefix,
+        reason=reason,
+    )
+
+
+def user_for_api_token(raw: str | None) -> User | None:
+    """The active user a token belongs to, or None (unknown, revoked or disabled)."""
+    if not raw or not raw.startswith(API_TOKEN_PREFIX):
+        return None
+    token = (
+        ApiToken.objects.select_related("user")
+        .filter(key_hash=api_token_hash(raw), revoked_at__isnull=True)
+        .first()
+    )
+    if token is None or not token.user.is_active:
+        return None
+    now = _now()
+    if token.last_used_at is None or now - token.last_used_at >= timedelta(
+        seconds=API_TOKEN_TOUCH_SECONDS
+    ):
+        ApiToken.objects.filter(pk=token.pk).update(last_used_at=now)
+    return token.user

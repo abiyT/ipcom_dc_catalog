@@ -46,3 +46,36 @@
   color: var(--ink);
   font: inherit;
 }
+
+/* Read-only API card (S17, WF-18 note 3). */
+.api-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.api-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.api-list a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.api-method {
+  flex: none;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+}

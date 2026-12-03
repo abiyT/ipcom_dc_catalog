@@ -527,3 +527,75 @@ def user_two_step_reset(request, pk):
         messages.info(request, f"Two-step sign-in is off for {target.username}.")
         return redirect("accounts:users")
     return _action_page(request, target, "two-step-reset")
+
+
+# ---------------------------------------------------------------- S17: API tokens
+
+
+def _api_tokens_page(request, target, *, errors=None, values=None, status=200):
+    return render(
+        request,
+        "accounts/api_tokens.html",
+        {
+            "target": target,
+            "tokens": target.api_tokens.select_related("created_by", "revoked_by"),
+            "errors": errors or {},
+            "values": values or {},
+            "status_label": services.STATUSES[services.status_key(target)],
+        },
+        status=status,
+    )
+
+
+@never_cache
+@admin_required
+@require_http_methods(["GET", "POST"])
+def user_api_tokens(request, pk):
+    """An administrator issues read-only API tokens for a user (S17 A1)."""
+    target = get_object_or_404(User, pk=pk)
+    if request.method == "GET":
+        return _api_tokens_page(request, target)
+    name = request.POST.get("name", "").strip()
+    reason = request.POST.get("reason", "").strip()
+    errors = {}
+    if not name:
+        errors["name"] = "Give the token a name."
+    elif len(name) > 100:
+        errors["name"] = "Keep the name to 100 characters."
+    if not reason:
+        errors["reason"] = "Give a reason."
+    if errors:
+        values = {"name": name, "reason": reason}
+        return _api_tokens_page(request, target, errors=errors, values=values, status=400)
+    token, raw = services.issue_api_token(
+        actor=request.user, target=target, name=name, reason=reason, request=request
+    )
+    # Shown on this answer only: never stored, never put in a message or a redirect.
+    return render(
+        request, "accounts/api_token_issued.html", {"target": target, "token": token, "raw": raw}
+    )
+
+
+@never_cache
+@admin_required
+@require_http_methods(["GET", "POST"])
+def user_api_token_revoke(request, pk, token_pk):
+    target = get_object_or_404(User, pk=pk)
+    token = get_object_or_404(target.api_tokens, pk=token_pk)
+    error = ""
+    if request.method == "POST" and token.active:
+        reason = request.POST.get("reason", "").strip()
+        if not reason:
+            error = "Give a reason."
+        else:
+            services.revoke_api_token(
+                actor=request.user, token=token, reason=reason, request=request
+            )
+            messages.info(request, f"API token “{token.name}” revoked.")
+            return redirect("accounts:user_api_tokens", pk=target.pk)
+    return render(
+        request,
+        "accounts/api_token_revoke.html",
+        {"target": target, "token": token, "error": error},
+        status=400 if error else 200,
+    )
