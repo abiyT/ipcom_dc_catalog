@@ -74,12 +74,13 @@ Rules:
 | S16 | Cable labels *(Should)* | FR-14 | S07, S10 | shipped |
 | S17 | Read-only API *(Should)* | FR-15 | S03 | shipped |
 | S18 | Public QR view *(change request 2026-12-04)* | FR-10, FR-11 (WF-16, WF-17) | S10, S11 | shipped |
+| S19 | Default account *(change request 2026-12-04)* | Users and roles | S01, S15 | locked |
 
 ## Work order
 
 Single developer, one slice at a time:
 
-**S00 → S01 → S02 → S03** → **S04 → S06 → S07 → S08 → S05 → S09 → S10** → **S11 → S12 → S13 → S14** → **S15** → S16 → S17 → S18
+**S00 → S01 → S02 → S03** → **S04 → S06 → S07 → S08 → S05 → S09 → S10** → **S11 → S12 → S13 → S14** → **S15** → S16 → S17 → S18 → S19
 
 - S01 and S02 only depend on S00, so they can swap places.
 - Once S04 ships, S05, S06, S08 and S13 are all unblocked. The order above puts the screens a technician uses most first.
@@ -118,6 +119,8 @@ graph LR
   S03 --> S17[S17 API]
   S10 --> S18[S18 Public QR view]
   S11 --> S18
+  S01 --> S19[S19 Default account]
+  S15 --> S19
 ```
 
 ---
@@ -223,6 +226,10 @@ Each entry is the starting point for `plan-slice`, which turns it into a locked 
 - Anyone who scans a rack's QR label sees that rack's phone pages without signing in: what a signed-in viewer sees there, read-only, with a Sign in button for staff.
 - Each QR carries an unguessable per-rack code, so a label opens only its own rack; every other page still needs sign-in.
 - Done when: a signed-out phone scan opens the rack and its positions with nothing to edit; signing in from there returns to the same page with the usual controls.
+
+### S19 · Default account *(change request 2026-12-04)*
+- A fresh installation (no users yet) gets administrator `admin` with password `admin`, created at start-up; it must set a new password at first sign-in, and the sign-in page warns until it does.
+- Done when: a fresh stack lets `admin` / `admin` sign in, forces a new password, and creates nothing on an installation that already has users.
 
 ---
 
