@@ -31,6 +31,9 @@
     {% endfor %}
   </ol>
   {% if user.is_administrator %}<p class="muted phone-hint">Tap a port to set its status <span class="admin-tag">Admin</span></p>{% endif %}
+  {% if port_notes %}<ul class="phone-notes" aria-label="Port notes" data-port-notes>
+    {% for cell in port_notes %}<li data-note="{{ cell.number }}"><span class="mono">{{ cell.number }}</span> · {{ cell.status_text }} · {{ cell.port.note }}</li>{% endfor %}
+  </ul>{% endif %}
   <ul class="legend phone-legend" aria-label="Port status">
     <li><span class="pport-swatch pport-in-use pport-{{ pos.media }}" aria-hidden="true"></span>In use</li>
     <li><span class="pport-swatch pport-free" aria-hidden="true"></span>Free</li>

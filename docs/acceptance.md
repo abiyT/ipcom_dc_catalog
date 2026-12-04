@@ -17,6 +17,8 @@ The S15 ship run (2026-12-02) filled the Evidence column and ticked each row; th
 | 9 | A nightly backup is restored successfully on a test VM. | S15-QA-07, S15-QA-08 (scripts), S15-QA-16 (manual, separate test machine) | S15 ship run 2026-12-02: backup check and restore check passed (S15-QA-07, S15-QA-08); S15-QA-16: dump dccatalog-2026-12-02-1024 restored into a separate stack (dccatalog-restoretest) shows the same 47 racks, 381 links (377 active), 7,032 ports, 13 changes, overview figures and latest changes; history and export 200. To repeat on the client's test VM at installation | [x] 2026-12-02 |
 | 10 | A viewer cannot change any data. | S01-QA-13, S11-QA-11, S12-QA-15, S14-QA-15, S15-QA-13 (auto) | S15 ship run 2026-12-02: S01-QA-13, S11-QA-11 (2 cases), S12-QA-15, S14-QA-15, S15-QA-13 passed (every write refused for a viewer) | [x] 2026-12-02 |
 
+**Row 6, changed 2026-12-04 (S18):** scanning a rack's QR code now opens that rack's phone page without sign-in, read-only (each QR carries an unguessable per-rack code, `/q/<key>/`); staff can sign in from the page. The criterion is still met: the page opens and any panel is one tap away (S18-QA-03, S18-QA-09).
+
 ## Open items for the client
 
 - Port states (faulty, reserved, notes) and port overrides are not in any re-importable export (S13). The link list export re-imports without loss; decide with the client whether the rest is needed in phase 2.

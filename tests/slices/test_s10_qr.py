@@ -5,6 +5,9 @@ run, S07 amendment v2); changes made inside a test are rolled back after it. Pho
 data-panel and data-open; position rows data-position, data-far and data-link; ports data-port
 and data-status; labels in the sheet preview data-label and data-qr. PDFs are read back with
 the small reader at the end of this file.
+
+Changed by S18 (2026-12-04): QR codes encode the rack's public address `/q/<rack QR key>/`
+instead of `/r/<rack id>/` (S10-QA-01, 02, 08, 09, 10 and 16); `/r/` pages are unchanged.
 """
 
 from __future__ import annotations
@@ -254,15 +257,15 @@ def test_s10_qa01_qr_payload_by_permanent_id(loaded, settings, viewer_client, ad
     it07 = rack("DC01-P03-IT07")
     for base in ("https://dccatalog.example", "https://dccatalog.example/"):
         settings.CATALOG_PUBLIC_URL = base
-        urls = {qr.rack_url(r.pk) for r in racks}
+        urls = {qr.rack_url(r) for r in racks}
         assert len(urls) == 46
-        assert qr.rack_url(it07.pk) == f"https://dccatalog.example/r/{it07.pk}/"
+        assert qr.rack_url(it07) == f"https://dccatalog.example/q/{it07.qr_key}/"
 
-    before = qr.rack_url(it07.pk)
+    before = qr.rack_url(it07)
     with change_reason("Test rename", user=admin_user):
         it07.code = "IT10"
         it07.save()
-    assert qr.rack_url(it07.pk) == before
+    assert qr.rack_url(it07) == before
     html = get(viewer_client, f"/qr/labels/?scope=selected&rack={it07.pk}")
     label = html.one("data-label")
     assert label["attrs"]["data-label"] == "DC01-P03-IT10"
@@ -270,13 +273,13 @@ def test_s10_qa01_qr_payload_by_permanent_id(loaded, settings, viewer_client, ad
 
     settings.CATALOG_PUBLIC_URL = ""
     html = get(viewer_client, f"/qr/labels/?scope=selected&rack={it07.pk}")
-    assert html.one("data-label")["attrs"]["data-qr"] == f"http://testserver/r/{it07.pk}/"
+    assert html.one("data-label")["attrs"]["data-qr"] == f"http://testserver/q/{it07.qr_key}/"
 
 
 def test_s10_qa02_qr_code_content(loaded, viewer_client, settings):
     settings.CATALOG_PUBLIC_URL = ""
     it07 = rack("DC01-P03-IT07")
-    url = f"http://testserver/r/{it07.pk}/"
+    url = f"http://testserver/q/{it07.qr_key}/"
     code = qr.code(url)
     reference = segno.make_qr(url, error="m", boost_error=False)
     assert not reference.is_micro
@@ -476,7 +479,7 @@ def test_s10_qa08_label_sheet_page(loaded, viewer_client, settings):
     assert "IT rack · Pod 3" in it07["text"] and "2 panels · 1 fiber, 1 copper" in it07["text"]
     for item in html.having("data-label"):
         target = rack(item["attrs"]["data-label"])
-        assert item["attrs"]["data-qr"] == f"http://testserver/r/{target.pk}/"
+        assert item["attrs"]["data-qr"] == f"http://testserver/q/{target.qr_key}/"
 
     html = get(viewer_client, f"/qr/labels/?scope=room&room={room('TR01').pk}")
     assert labels_of(html) == ["DC01-TR01-CR01"]
@@ -524,7 +527,9 @@ def test_s10_qa09_label_pdf_layout(loaded, viewer_client, settings):
     page = pages[0]
     assert [round(v) for v in page["box"]] == [0, 0, 595, 842]
     expected = [rack(f"DC01-P03-{code}") for code in P03_RACKS]
-    assert [uri for _, uri in page["links"]] == [f"http://testserver/r/{r.pk}/" for r in expected]
+    assert [uri for _, uri in page["links"]] == [
+        f"http://testserver/q/{r.qr_key}/" for r in expected
+    ]
     for r in expected:
         assert r.label in page["text"]
     assert page["text"].count("Scan to open this rack") == 11
@@ -637,23 +642,25 @@ def test_s10_qa16_qr_address_setting(loaded, settings, admin_client, viewer_clie
     assert response.status_code == 302
     assert CatalogSetting.objects.get(pk=1).qr_base_url == "http://192.168.1.20:8080"
     html = get(viewer_client, f"/qr/labels/?scope=selected&rack={it07.pk}")
-    assert html.one("data-label")["attrs"]["data-qr"] == f"http://192.168.1.20:8080/r/{it07.pk}/"
+    assert (
+        html.one("data-label")["attrs"]["data-qr"] == f"http://192.168.1.20:8080/q/{it07.qr_key}/"
+    )
     assert not html.having("data-public-url-warning")
     _, pages = pdf_pages(viewer_client, f"/qr/labels.pdf?scope=room&room={p03.pk}")
-    assert all(uri.startswith("http://192.168.1.20:8080/r/") for _, uri in pages[0]["links"])
+    assert all(uri.startswith("http://192.168.1.20:8080/q/") for _, uri in pages[0]["links"])
 
     # Order of use: the setting, then CATALOG_PUBLIC_URL, then the page's own address.
     settings.CATALOG_PUBLIC_URL = "https://dccatalog.example"
-    assert qr.rack_url(it07.pk) == f"http://192.168.1.20:8080/r/{it07.pk}/"
+    assert qr.rack_url(it07) == f"http://192.168.1.20:8080/q/{it07.qr_key}/"
     response = admin_client.post(
         ADDRESS_URL, {"address": "", "clear": "1", "reason": "Back to .env"}
     )
     assert response.status_code == 302
     assert CatalogSetting.objects.get(pk=1).qr_base_url == ""
-    assert qr.rack_url(it07.pk) == f"https://dccatalog.example/r/{it07.pk}/"
+    assert qr.rack_url(it07) == f"https://dccatalog.example/q/{it07.qr_key}/"
     settings.CATALOG_PUBLIC_URL = ""
     html = get(viewer_client, f"/qr/labels/?scope=selected&rack={it07.pk}")
-    assert html.one("data-label")["attrs"]["data-qr"] == f"http://testserver/r/{it07.pk}/"
+    assert html.one("data-label")["attrs"]["data-qr"] == f"http://testserver/q/{it07.qr_key}/"
 
     # Refused, nothing saved.
     for bad in ("192.168.1.20", "ftp://x", "http://x/path", "http://x?y=1"):

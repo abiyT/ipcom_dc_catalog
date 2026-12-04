@@ -178,7 +178,7 @@ Every screen is generated from the same data, so a change made once shows everyw
 | FR-07 | Rack connections | Lists everything a rack connects to, grouped by far rack and media (for example, IT05 → NT01: 2 fiber, 2 copper) | Should |
 | FR-08 | Search | Finds racks, panels, positions, ports, link IDs and cable IDs by full or partial label (for example, "P03-IT07"); a result opens the elevation with the item highlighted | Must |
 | FR-09 | Utilisation report | Positions in use vs spare and ports free / in use / faulty / reserved, per panel, rack, room and site; exportable | Must |
-| FR-10 | QR pages | Each rack has one QR code (46 in total); scanning it on a phone opens a mobile rack page (after sign-in) that lists the rack's panels top to bottom, each with its trunk positions and far ends, and leads to any panel, position or port in two taps. Panels have no QR code of their own | Must |
+| FR-10 | QR pages | Each rack has one QR code (46 in total); scanning it on a phone opens a mobile rack page (after sign-in) that lists the rack's panels top to bottom, each with its trunk positions and far ends, and leads to any panel, position or port in two taps. Panels have no QR code of their own *(Changed 2026-12-04, S18: the scanned rack's phone pages open without sign-in, read-only, through an unguessable per-rack QR address; every other page still needs sign-in.)* | Must |
 | FR-11 | QR labels | Prints a sheet of rack QR labels per room, for the whole site or for selected racks. Each QR encodes the rack's permanent ID, so it keeps working if the rack is renamed | Must |
 | FR-12 | Exports | Link list to Excel/CSV in the import format; rack elevation to Excel in the current grid layout; rack elevation to PDF | Must |
 | FR-13 | History | Change log filterable by user, date, rack or link; any change can be opened to see before and after | Must |
@@ -286,6 +286,7 @@ The build gate is the import itself: all 377 links must load with no validation 
 - [ ] An administrator re-patches a link in under 2 minutes, and the change log shows before and after.
 - [ ] Adding a standard IT rack from its template creates 2 panels, 8 positions and 72 ports with correct labels.
 - [ ] Scanning a rack's QR code on a phone opens that rack's page after sign-in, and any panel in it is one tap away.
+  - *Changed 2026-12-04 (S18): sign-in is no longer needed to view the scanned rack; staff can sign in from the page.*
 - [ ] Utilisation report totals match the link list.
 - [ ] An Excel export re-imports with no changes.
 - [ ] A nightly backup is restored successfully on a test VM.

@@ -82,6 +82,7 @@ Admin → Grow (`/grow/`) and Admin → Templates (`/templates/`).
 
 - Racks → Print rack QR labels (`/qr/labels/`): a sheet per room, the whole site or selected racks. Each rack has one QR code with its permanent ID. The **Cable labels** tab on the same page prints cable labels (see Cable labels).
 - QR address (`/qr/address/`): the address in every QR code. Set it to the server's HTTPS address before printing; changing it later needs new labels.
+- **Anyone with a label can view that rack (S18).** Each QR code opens the rack's public phone page (`/q/<key>/`, a random code per rack) without signing in: panels, positions, far ends, link IDs, port status and notes, read-only, with a **Sign in** button for staff. It opens only that rack; everything else (other racks, link pages, trace, search, exports) still needs sign-in. Keep the labels on the racks; a photo of a label is as good as the label.
 
 ### Cable labels
 

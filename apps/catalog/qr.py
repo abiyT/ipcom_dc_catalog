@@ -1,7 +1,9 @@
 """Rack QR codes (FR-10, FR-11; WF-16 note 1, WF-17 note 4).
 
-Each rack's QR code encodes `<CATALOG_PUBLIC_URL>/r/<rack ID>/`, the phone rack page. The rack ID
-is the database key, which never changes, so a renamed or moved rack keeps its code (S10 A1).
+Each rack's QR code encodes `<QR code address>/q/<rack QR key>/`, the rack's public phone page
+(S18). The key is random and unguessable, so a label opens only its own rack without sign-in,
+and it never changes, so a renamed or moved rack keeps its code (S10 A1, S18 A2). Signed-in
+pages inside the app keep using `/r/<rack ID>/`.
 Codes are made with segno and never stored: a full QR code (not Micro) at error level M, with
 the standard quiet zone of 4 modules.
 """
@@ -60,14 +62,14 @@ def public_url_set() -> bool:
     return bool(configured_base()[0])
 
 
-def rack_url(rack_pk: int, request=None, base: str | None = None) -> str:
-    """What the rack's QR code encodes: its phone page by permanent ID.
+def rack_url(rack, request=None, base: str | None = None) -> str:
+    """What the rack's QR code encodes: its public phone page by QR key (S18).
 
     Pass `base` (from `public_base`) when making many codes, to read the setting once.
     """
     if base is None:
         base = public_base(request)
-    return f"{base}{reverse('catalog:phone_rack', args=[rack_pk])}"
+    return f"{base}{reverse('catalog:public_rack', args=[rack.qr_key])}"
 
 
 def make(url: str):

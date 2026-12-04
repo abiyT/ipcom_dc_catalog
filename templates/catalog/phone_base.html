@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load static %}
-{% comment %}Phone pages opened from a rack QR code (S10, WF-16): compact top bar, 16 px text, 48 px rows.{% endcomment %}
+{% comment %}Phone pages opened from a rack QR code (S10, WF-16): compact top bar, 16 px text, 48 px rows. Signed out (public /q/ pages, S18) the top bar offers Sign in.{% endcomment %}
 {% block head %}<link rel="stylesheet" href="{% static 'css/phone.css' %}">{% block phone_head %}{% endblock %}{% endblock %}
 {% block topbar %}
 <header class="topbar phone-bar">
   <span class="logo-slot" title="Awash Bank">Awash Bank</span>
   <a class="phone-bar-link" href="{% url 'catalog:search' %}" aria-label="Search">⌕<span class="visually-hidden"> Search</span></a>
-  {% if user.is_authenticated %}{% include "includes/account.html" %}{% endif %}
+  {% if user.is_authenticated %}{% include "includes/account.html" %}{% else %}<a class="btn btn-small phone-sign-in" href="{% url 'accounts:sign_in' %}?next={{ request.get_full_path|urlencode }}" data-action="sign-in">Sign in</a>{% endif %}
 </header>
 {% endblock %}
 {% block page_class %} page-phone{% endblock %}

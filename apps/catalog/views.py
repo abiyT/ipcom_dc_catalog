@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.decorators import login_not_required
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -639,19 +640,44 @@ def _phone_rack_or_404(pk: int) -> Rack:
     return get_object_or_404(Rack.objects.select_related("room__site", "template"), pk=pk)
 
 
-@never_cache
-@require_safe
-def phone_rack(request, pk):
-    """The page a rack's QR code opens (FR-10; WF-16)."""
-    rack = _phone_rack_or_404(pk)
+def _public_rack_or_404(key: str) -> Rack:
+    """The rack for a public QR key (S18); any unknown or malformed key is the same 404."""
+    return get_object_or_404(Rack.objects.select_related("room__site", "template"), qr_key=key)
+
+
+def _phone_urls(rack: Rack, public: bool):
+    """(rack page URL, position URL maker) for the signed-in /r/ or the public /q/ address."""
+    if public:
+        home = reverse("catalog:public_rack", args=[rack.qr_key])
+
+        def position_url(short: str) -> str:
+            return reverse("catalog:public_position", args=[rack.qr_key, short])
+
+    else:
+        home = reverse("catalog:phone_rack", args=[rack.pk])
+
+        def position_url(short: str) -> str:
+            return reverse("catalog:phone_position", args=[rack.pk, short])
+
+    return home, position_url
+
+
+def _public_headers(response):
+    """Public QR pages are not for search engines and don't leak their address (S18)."""
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+def _render_phone_rack(request, rack: Rack, *, public: bool):
     media = request.GET.get("media", "")
     media = media if media in MEDIA_FILTERS else ""
     open_code = request.GET.get("open", "").strip().upper()
     page = rack_page(rack, media=media, open_code=open_code)
-    base = reverse("catalog:phone_rack", args=[rack.pk])
+    base, position_url = _phone_urls(rack, public)
     for panel in page.panels:
         for card in panel.cards:
-            card.open_url = reverse("catalog:phone_position", args=[rack.pk, card.short_label])
+            card.open_url = position_url(card.short_label)
 
     def url(**changes) -> str:
         params = {"media": media, "open": open_code, **changes}
@@ -676,11 +702,7 @@ def phone_rack(request, pk):
     )
 
 
-@never_cache
-@require_safe
-def phone_position(request, pk, position):
-    """One position on a phone: far end, link and ports (FR-10; WF-16 note 4)."""
-    rack = _phone_rack_or_404(pk)
+def _render_phone_position(request, rack: Rack, position: str, *, public: bool):
     parsed = parse_position(position)
     if parsed is None:
         raise Http404("No such position.")
@@ -695,13 +717,14 @@ def phone_position(request, pk, position):
     block = next((b for b in page.blocks if b.position.number == number), None)
     if block is None:
         raise Http404("No such position.")
-    rack_url = reverse("catalog:phone_rack", args=[rack.pk])
+    rack_url, _ = _phone_urls(rack, public)
     if block.link is not None:
         block.open_url = reverse("catalog:link", args=[block.link.link_id])
         block.trace_url = trace_url(block.label)
     if block.far is not None:
         far_panel = block.far.panel
         far_code = f"{'FPP' if far_panel.media == 'fiber' else 'CPP'}{far_panel.u_position:02d}"
+        # The far end's rack is another rack: its signed-in page (S18 A3).
         block.far_url = (
             reverse("catalog:phone_rack", args=[far_panel.rack_id])
             + f"?{urlencode({'open': far_code})}#{far_code}"
@@ -713,11 +736,43 @@ def phone_position(request, pk, position):
             "rack": rack,
             "panel": page,
             "pos": block,  # not "block": inside {% block %} that name is the template block
+            "port_notes": [cell for cell in block.ports if cell.port.note],  # S18 v2
             "media_text": f"{MEDIA_NAME[media]} · {page.trunk_tag}",
             "rack_url": f"{rack_url}?{urlencode({'open': page.code})}#{page.code}",
             "rack_home": rack_url,
         },
     )
+
+
+@never_cache
+@require_safe
+def phone_rack(request, pk):
+    """The rack's phone page for signed-in users (FR-10; WF-16)."""
+    return _render_phone_rack(request, _phone_rack_or_404(pk), public=False)
+
+
+@never_cache
+@require_safe
+def phone_position(request, pk, position):
+    """One position on a phone: far end, link and ports (FR-10; WF-16 note 4)."""
+    return _render_phone_position(request, _phone_rack_or_404(pk), position, public=False)
+
+
+@login_not_required
+@never_cache
+@require_safe
+def public_rack(request, key):
+    """The page a rack's QR code opens, with or without sign-in, read-only (S18)."""
+    return _public_headers(_render_phone_rack(request, _public_rack_or_404(key), public=True))
+
+
+@login_not_required
+@never_cache
+@require_safe
+def public_position(request, key, position):
+    """A position of the scanned rack, with or without sign-in, read-only (S18)."""
+    rack = _public_rack_or_404(key)
+    return _public_headers(_render_phone_position(request, rack, position, public=True))
 
 
 # ---------------------------------------------------------------- S10: rack QR label sheets

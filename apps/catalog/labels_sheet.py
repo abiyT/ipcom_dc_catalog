@@ -235,7 +235,7 @@ def _labels(racks: list[Rack]) -> list[Label]:
 def add_codes(selection: Selection, request) -> None:
     base = qr.public_base(request)
     for label in selection.labels:
-        label.url = qr.rack_url(label.rack.pk, base=base)
+        label.url = qr.rack_url(label.rack, base=base)
         label.code = qr.code(label.url)
 
 

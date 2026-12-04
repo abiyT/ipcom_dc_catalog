@@ -6,6 +6,8 @@ rules are enforced by PostgreSQL (migration 0002_database_rules); see docs/data-
 
 from __future__ import annotations
 
+import secrets
+
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import connection, models
@@ -109,6 +111,14 @@ class Room(NeverDeleted):
         return f"{self.site.code}-{self.code}"
 
 
+QR_KEY_LENGTH = 12
+
+
+def new_qr_key() -> str:
+    """A random, unguessable key for a rack's public QR address (S18 A2): 12 URL-safe characters."""
+    return secrets.token_urlsafe(9)
+
+
 class Rack(NeverDeleted):
     class Role(models.TextChoices):
         NETWORK = "network", "Network"
@@ -121,6 +131,9 @@ class Rack(NeverDeleted):
     height_u = models.PositiveSmallIntegerField(default=42)
     template = models.ForeignKey(
         "RackTemplate", null=True, blank=True, on_delete=models.PROTECT, related_name="racks"
+    )
+    qr_key = models.CharField(
+        "QR key", max_length=QR_KEY_LENGTH, unique=True, default=new_qr_key, editable=False
     )
 
     history = CatalogHistory()
