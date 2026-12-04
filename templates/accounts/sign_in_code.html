@@ -1,16 +1,20 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Two-step sign-in{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/sign-in.css' %}">{% endblock %}
+{% block body_attrs %} class="signin-body"{% endblock %}
 {% block topbar %}{% endblock %}
-{% block page_class %} page-auth{% endblock %}
+{% block page_class %} page-signin{% endblock %}
 
 {% block content %}
-<section class="auth-card touch" aria-labelledby="code-heading">
-  <span class="logo-slot" title="Awash Bank">Awash Bank</span>
-  <p class="auth-app">DC01 Port Mapping Catalog</p>
-  <h1 id="code-heading">Two-step sign-in</h1>
-  {% if rack_label %}<p class="auth-rack" data-rack-label>Sign in to open rack <b class="mono">{{ rack_label }}</b></p>{% endif %}
-  <p class="sub">Enter the 6-digit code from your authenticator app.</p>
+{% include "includes/sign_in_backdrop.html" %}
+<section class="signin-card touch" aria-labelledby="code-heading">
+  <div class="signin-heading">
+    <h1 id="code-heading">Two-step sign-in</h1>
+    <p class="sub">Enter the 6-digit code from your authenticator app.</p>
+  </div>
+  {% if rack_label %}<p class="signin-rack" data-rack-label>Sign in to open rack <b class="mono">{{ rack_label }}</b></p>{% endif %}
 
   {% if error %}<p class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ error }}</p>{% endif %}
 

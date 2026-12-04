@@ -10,7 +10,7 @@
   <script defer src="{% static 'vendor/htmx.min.js' %}"></script>
   {% block head %}{% endblock %}
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body{% block body_attrs %}{% endblock %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <a class="skip-link" href="#main">Skip to content</a>
   {% block topbar %}
   <header class="topbar">
