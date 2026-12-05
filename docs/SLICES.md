@@ -74,7 +74,7 @@ Rules:
 | S16 | Cable labels *(Should)* | FR-14 | S07, S10 | shipped |
 | S17 | Read-only API *(Should)* | FR-15 | S03 | shipped |
 | S18 | Public QR view *(change request 2026-12-04)* | FR-10, FR-11 (WF-16, WF-17) | S10, S11 | shipped |
-| S19 | Default account *(change request 2026-12-04)* | Users and roles | S01, S15 | locked |
+| S19 | Default account *(change request 2026-12-04)* | Users and roles | S01, S15 | shipped |
 
 ## Work order
 

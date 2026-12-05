@@ -17,6 +17,8 @@
   </div>
   {% if rack_label %}<p class="signin-rack" data-rack-label>Sign in to open rack <b class="mono">{{ rack_label }}</b></p>{% endif %}
 
+  {% if default_admin_pending %}<p class="form-warning" role="status" data-default-admin><span class="form-error-mark" aria-hidden="true">!</span><span>The default administrator account (<b class="mono">admin</b>) still has its starting password. Sign in and change it now.</span></p>{% endif %}
+
   {% if error %}<p class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span>{{ error }}</p>{% endif %}
 
   <form method="post" action="{% url 'accounts:sign_in' %}" class="stack" novalidate>

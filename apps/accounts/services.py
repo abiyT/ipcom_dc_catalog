@@ -363,3 +363,40 @@ def user_for_api_token(raw: str | None) -> User | None:
     ):
         ApiToken.objects.filter(pk=token.pk).update(last_used_at=now)
     return token.user
+
+
+# ---------------------------------------------------------------- default account (S19)
+
+DEFAULT_ADMIN_USERNAME = "admin"
+DEFAULT_ADMIN_PASSWORD = "admin"  # starting password only; S19 A1 (agreed exception)
+DEFAULT_ADMIN_NAME = "Default Administrator"
+
+
+def create_default_admin() -> User | None:
+    """On an installation with no users at all, create administrator admin / admin (S19).
+
+    The password must be replaced at first sign-in; the new one follows the normal rules. Returns
+    None, and changes nothing, when any user exists.
+    """
+    with transaction.atomic():
+        if User.objects.exists():
+            return None
+        user = User.objects.create_user(
+            username=DEFAULT_ADMIN_USERNAME,
+            password=DEFAULT_ADMIN_PASSWORD,
+            full_name=DEFAULT_ADMIN_NAME,
+            role=User.Role.ADMINISTRATOR,
+            must_change_password=True,
+        )
+        log_event(AccountEvent.Type.USER_CREATED, target=user, default=True)
+    return user
+
+
+def default_admin_pending() -> bool:
+    """The default account is still active and still has its starting password (S19)."""
+    return AccountEvent.objects.filter(
+        event_type=AccountEvent.Type.USER_CREATED,
+        detail__default=True,
+        target__is_active=True,
+        target__must_change_password=True,
+    ).exists()

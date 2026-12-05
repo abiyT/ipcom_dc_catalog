@@ -13,6 +13,10 @@ Admin → Users (`/users/`).
 - Row menu (⋯): reset password (new temporary password), change role, disable or enable (nothing is deleted), unlock (after 5 failed sign-ins an account locks for 15 minutes).
 - The 2FA column shows who uses two-step sign-in.
 
+### Default account
+
+A fresh installation starts with one administrator, `admin` with password `admin` (the runbook's "Administrators" section). Sign in with it first, set a new password when asked, create the named administrators, then disable `admin` on Users (menu → Disable, with a reason). While `admin` still has its starting password, the sign-in page says so. The default account is created only on an installation with no users; it never comes back once users exist.
+
 ### API tokens
 
 Other systems read the catalog through the read-only API (`/api/`; details in `docs/api.md`). A script signs in with a token, not a password.

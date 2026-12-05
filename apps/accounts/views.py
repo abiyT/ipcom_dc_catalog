@@ -118,7 +118,13 @@ def sign_in(request):
     return render(
         request,
         "accounts/sign_in.html",
-        {"form": form, "error": error, "next": next_url, "rack_label": _opening_rack(next_url)},
+        {
+            "form": form,
+            "error": error,
+            "next": next_url,
+            "rack_label": _opening_rack(next_url),
+            "default_admin_pending": services.default_admin_pending(),  # S19
+        },
     )
 
 

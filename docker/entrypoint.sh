@@ -1,6 +1,7 @@
 #!/bin/sh
 # Wait for PostgreSQL, then run the given command.
-# When the command starts the web server, apply migrations and collect static files first.
+# When the command starts the web server, apply migrations, create the default account on a
+# fresh installation (S19) and collect static files first.
 set -eu
 
 python - <<'PY'
@@ -30,6 +31,8 @@ PY
 
 if [ "${1:-}" = "gunicorn" ]; then
     python manage.py migrate --noinput
+    # A fresh installation (no users yet) gets administrator admin / admin (S19).
+    python manage.py ensure_default_admin
     python manage.py collectstatic --noinput --verbosity 0
 fi
 

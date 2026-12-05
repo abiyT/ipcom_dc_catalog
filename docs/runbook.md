@@ -77,11 +77,12 @@ The nightly backup copies each dump to `BACKUP_OFFSITE_DIR`, which must be a net
 
 The PRD asks for at least 2 administrators, so one can unlock or reset the other.
 
-1. Create the first one from the command line; it prints a temporary password once:
+1. **Straight after installing, sign in with the default account: `admin` / `admin`.** A fresh installation (no users yet) creates it on its first start; the app log shows "Created the default administrator admin …". Until its password is changed, the sign-in page warns that the default account still has its starting password, and anyone on the network who knows it could sign in, so do this first.
+2. The app asks for a new password at once (at least 12 characters, not common, not only numbers); nothing else opens until it is set.
+3. Create the named administrators and the viewers on Admin → Users (`/users/`); each gets a temporary password shown once. Then disable `admin` on Users (menu → Disable, with a reason) once two named administrators can sign in.
+4. Ask every administrator to turn on two-step sign-in (account menu → Two-step sign-in). If one loses the phone, another administrator turns it off for them on the Users page, with a reason.
+5. The default account is never created again on an installation that has users. If every administrator is locked out, create one from the command line; it prints a temporary password once:
    `docker compose -f compose.yaml run --rm app python manage.py create_admin --username first.admin --full-name "First Admin"`
-2. Sign in with it and replace the temporary password. Create the other administrators and the viewers on Admin → Users (`/users/`); each gets a temporary password shown once.
-3. Ask every administrator to turn on two-step sign-in (account menu → Two-step sign-in). If one loses the phone, another administrator turns it off for them on the Users page, with a reason.
-4. `create_admin` is also the way back in if every administrator is locked out.
 
 ## Production build and import
 

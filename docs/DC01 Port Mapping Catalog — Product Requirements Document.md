@@ -56,7 +56,7 @@ There are two roles. Only administrators can change data; everyone else reads.
 
 Accounts are local to the app; there is no Active Directory integration in phase 1.
 
-- Administrators create accounts and reset passwords. Users must change a temporary password at first sign-in.
+- Administrators create accounts and reset passwords. Users must change a temporary password at first sign-in. *(Changed 2026-12-04, S19: a fresh installation with no users starts with the administrator `admin` / `admin`, which must set a new password at first sign-in.)*
 - Passwords are at least 12 characters and stored hashed. An account locks for 15 minutes after 5 failed attempts.
 - Sessions expire after 30 minutes without activity. Two-factor sign-in (an authenticator app) is recommended for administrators.
 - Sign-in is built so LDAP or Active Directory can be added later without changing roles or data.

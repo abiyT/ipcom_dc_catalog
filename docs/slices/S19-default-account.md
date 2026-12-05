@@ -1,10 +1,10 @@
 # S19 · Default account
 
-Status: locked
+Status: shipped
 Plan version: 1
 Depends on: S01, S15
 Locked: 2026-12-04 by Abiy
-Shipped: —
+Shipped: 2026-12-05 · tag slice/S19
 
 ## Goal
 
@@ -56,20 +56,20 @@ None. The account is created by the command at start-up, not by a migration. Tes
 
 ## Steps
 
-- [ ] **1. The default account command.**
+- [x] **1. The default account command.**
   - `services.create_default_admin()` (on an empty user table only; password `admin` set directly, since the 12-character rule applies to chosen passwords, not to this starting one; must change; the event with `{"default": true}`).
   - `services.default_admin_pending()` (the default account still active and not yet changed).
   - The command `ensure_default_admin` with its two messages.
 
   Files: `apps/accounts/services.py`, `apps/accounts/management/commands/ensure_default_admin.py`, `tests/slices/test_s19_default_account.py`. Done when: QA-01 passes. QA: S19-QA-01
-- [ ] **2. Run on start.** `docker/entrypoint.sh` runs `python manage.py ensure_default_admin` right after `migrate`. Files: `docker/entrypoint.sh`, tests. Done when: QA-02 passes and the S00 tests pass. QA: S19-QA-02
-- [ ] **3. First sign-in and the warning.**
+- [x] **2. Run on start.** `docker/entrypoint.sh` runs `python manage.py ensure_default_admin` right after `migrate`. Files: `docker/entrypoint.sh`, tests. Done when: QA-02 passes and the S00 tests pass. QA: S19-QA-02
+- [x] **3. First sign-in and the warning.**
   - Check that the S01 flow already forces the new password for the default account; change nothing there unless a check fails.
   - Add the warning to the sign-in page (Night theme, warning style, written text, not colour alone).
 
   Files: `apps/accounts/views.py`, `templates/accounts/sign_in.html`, `static/css/sign-in.css`, tests. Done when: QA-03, QA-04 and QA-05 pass. QA: S19-QA-03, S19-QA-04, S19-QA-05
-- [ ] **4. Docs.** The runbook's "Administrators" section, the admin guide subsection and the PRD note. Files: `docs/runbook.md`, `docs/admin-guide.md`, `docs/DC01 Port Mapping Catalog — Product Requirements Document.md`, tests. Done when: QA-06 passes and S15-QA-11 still passes. QA: S19-QA-06
-- [ ] **5. Hands-on fresh install.** Start an empty stack and sign in with the default account. Done when: QA-07 passes when tried locally. QA: S19-QA-07
+- [x] **4. Docs.** The runbook's "Administrators" section, the admin guide subsection and the PRD note. Files: `docs/runbook.md`, `docs/admin-guide.md`, `docs/DC01 Port Mapping Catalog — Product Requirements Document.md`, tests. Done when: QA-06 passes and S15-QA-11 still passes. QA: S19-QA-06
+- [x] **5. Hands-on fresh install.** Start an empty stack and sign in with the default account. Done when: QA-07 passes when tried locally. QA: S19-QA-07
 
 ## QA points
 
@@ -113,6 +113,38 @@ None yet.
 
 ## Out-of-plan findings
 
+- 2026-12-05: the set-password page's "Replace the temporary password from your administrator" is slightly wrong for the default account. Not changed (outside the plan); raised with Abiy.
+
 ## Work log
 
+- 2026-12-04 · started
+- 2026-12-04 · step 1 · `services.create_default_admin()` (only when no user exists, in one transaction; `admin` / `admin` via `create_user`, so hashed; "Default Administrator", administrator, must set a new password; `user_created` event with no actor and `{"default": true}`), `services.default_admin_pending()` (that account still active and not yet changed), command `ensure_default_admin` with its two messages. Tests use a `no_users` fixture that empties the user table inside the test's transaction (foreign-key checks paused for that delete only), since the shared test database already has users · `apps/accounts/services.py`, `apps/accounts/management/commands/ensure_default_admin.py`, `tests/slices/test_s19_default_account.py`
+- 2026-12-04 · step 2 · `docker/entrypoint.sh` runs `ensure_default_admin` between `migrate` and `collectstatic` when the web server starts · `docker/entrypoint.sh`
+- 2026-12-04 · step 3 · the S01 first-password flow already forces the new password for the default account (pages redirect to "Set a new password", the API answers 403, weak passwords refused, lockout applies), so nothing changed there; the sign-in page shows the warning (`form-warning`, role status, written "!" mark) while `default_admin_pending()` · `apps/accounts/views.py`, `templates/accounts/sign_in.html`
+- 2026-12-04 · step 4 · runbook "Administrators" rewritten around the default account (sign in first, new password, named administrators, disable `admin`, `create_admin` as break-glass); admin guide "### Default account" under "Users and roles"; dated S19 note in the PRD's Users and roles · `docs/runbook.md`, `docs/admin-guide.md`, `docs/DC01 Port Mapping Catalog — Product Requirements Document.md`
+- 2026-12-04 · dry run (`.git/s19-run1.log`): ruff check and format clean (152 files); `check` no issues; no migration changes; S19 points 9 passed; full suite 311 passed; the empty stack `dccatalog-fresh` logged "Created the default administrator admin (password: admin). Sign in and change the password now."
+- 2026-12-04 · step 5 · tried locally on `dccatalog-fresh` (development compose, port 38080, empty volumes): the sign-in page showed the warning; fixed on the way: the bold `admin` split the warning into columns (the message box lays out its children side by side), so the sentence is now one `<span>` (`templates/accounts/sign_in.html`); `admin` / `admin` led to "Set a new password", `/racks/` redirected there and `/api/racks/` answered 403 "Set a new password before using the API."; after a new password the home page and Users opened (Exports and the API answer 404 on an empty installation until `build_site` runs, as the runbook says); signed out, no warning, and `admin` / `admin` was refused ("Wrong username or password. 4 attempts left …")
+- 2026-12-05 · step 5 · restart check (`.git/s19-fresh2.log`): a new empty stack created `admin` on first start; after a restart there is still exactly one user (`['admin']`). The log was read before the restarted app had logged its start, so "Users exist …" is not in the capture; `.git/s19-fresh2.cmd` now waits for the app before reading the log (for the ship run). QA-01 covers the second run's message. The stack was removed with `down -v`
+- 2026-12-05 · out-of-plan finding (not built): the set-password page says "Replace the temporary password from your administrator", which reads slightly wrong for the default account (no administrator gave it). Left as is; a wording change would be an amendment
+- 2026-12-05 · ready
+
 ## QA record
+
+### QA run 2026-12-05 (plan v1) · PASSED
+
+Logs `.git/s19-ship.log` (full run), `.git/s19-fresh3.log` (empty development stack for the browser check).
+
+| ID | Type | Result | Note |
+| --- | --- | --- | --- |
+| G0 | gate | pass | origin/main has no new commits |
+| G1 | gate | pass | only S19 files changed; secrets check empty (the only password in the change is the documented default `admin`); nothing unpushed (plan(S19) lock v1 already on GitHub) |
+| G2 | gate | pass | ruff check: all checks passed; ruff format: 152 files already formatted |
+| G3 | gate | pass | `check` and `check --deploy` with production settings: no issues (0 silenced) |
+| G4 | gate | pass | no changes detected |
+| G5 | gate | pass | 311 passed (11 min 10 s) |
+| G6 | gate | pass | dev and prod images built |
+| Smoke | gate | pass | "Smoke check passed." |
+| HTTPS | gate | pass | "HTTPS check passed." on the server stack; stack removed |
+| Backup, restore | gate | pass | "Backup check passed.", "Restore check passed." |
+| S19-QA-01 to S19-QA-06 | auto | pass | 9 passed |
+| S19-QA-07 | manual | pass | checked by Claude (Abiy asked Claude to check manual points). Server stack (`compose.yaml`, empty volumes, project `dccatalog-fresh`): first start logged "Created the default administrator admin (password: admin). Sign in and change the password now."; after `restart app` it logged "Users exist; no default account created." and the users were `['admin']`. The browser here does not trust the test certificate, so the page steps ran on an empty development stack (same code, plain HTTP on port 38080), which again logged the created line: `/sign-in/` showed the warning "The default administrator account (admin) still has its starting password. Sign in and change it now." as one sentence beside the "!" mark; `admin` / `admin` opened "Set a new password"; `/`, `/racks/` and `/users/` redirected there and `/api/racks/` answered 403 "Set a new password before using the API."; after a 15-character password the home page showed "Signed in as Default Administrator (administrator)" and Racks and Users opened; signed out, the sign-in page had no warning and `admin` / `admin` was refused ("Wrong username or password. 4 attempts left …"). Stack to be removed with `down -v` |
