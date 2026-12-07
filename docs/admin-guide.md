@@ -82,6 +82,14 @@ Admin → Grow (`/grow/`) and Admin → Templates (`/templates/`).
 - **Add panel** and **Move** on a rack page: a free U and a panel template; labels follow a move and the old ones stay in history.
 - **Templates:** rack templates (panels at U positions, each position's role in the standard cabling) and panel templates. Changing a template never changes racks already built from it.
 
+### Empty installation
+
+On a new installation, until DC01 is built, Home and the pages that need the site (Site, Utilisation, Exports, QR and cable labels, Grow) show "DC01 isn't built yet" instead of an error (S20).
+
+- **Administrators** build it from that page: keep or change the reason and click **Build DC01**. It builds 4 pods and 2 telecom rooms (46 racks with their panels, positions and ports) from the standard templates, records the build in the change log and opens the site overview. Nothing is linked yet: import the link list next on Import (see Bulk import).
+- **Viewers** see that an administrator has to build it.
+- Once DC01 exists, Home opens the site overview. The button never appears again, and building twice changes nothing.
+
 ## QR labels
 
 - Racks → Print rack QR labels (`/qr/labels/`): a sheet per room, the whole site or selected racks. Each rack has one QR code with its permanent ID. The **Cable labels** tab on the same page prints cable labels (see Cable labels).

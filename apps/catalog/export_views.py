@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from django.conf import settings
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,13 +13,14 @@ from apps.core import xlsx
 from . import exports
 from .elevation_pdf import ROLE_ORDER, elevation_pdf, room_racks
 from .models import Rack, Room, Site
+from .site_state import configured_site
 
 CSV = "text/csv; charset=utf-8"
 PDF = "application/pdf"
 
 
 def _site() -> Site:
-    return get_object_or_404(Site, code=settings.CATALOG_SITE)
+    return configured_site()
 
 
 def _name(prefix: str, kind: str, extension: str) -> str:

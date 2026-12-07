@@ -136,7 +136,7 @@ def test_s19_qa03_first_sign_in_forces_a_new_password(no_users):
         assert User.objects.get(username="admin").check_password("admin"), weak
     done = client.post(SET_PASSWORD, {"new_password1": NEW_PASSWORD, "new_password2": NEW_PASSWORD})
     assert done.status_code == 302
-    assert client.get(done["Location"]).status_code == 200
+    assert client.get(done["Location"], follow=True).status_code == 200
     admin = User.objects.get(username="admin")
     assert not admin.must_change_password and admin.check_password(NEW_PASSWORD)
     assert AccountEvent.objects.filter(event_type="password_changed", target=admin).exists()

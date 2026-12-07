@@ -228,6 +228,8 @@ The Excel workbook (408 link cells) and the TR01 rack diagram have been merged i
 4. The production import runs and all links are marked active.
 5. The Excel workbook is archived read-only. From then on, Excel is an export only.
 
+*(Changed 2026-12-07, S20: the site is built from the standard templates before the import, with the server command or, on a new installation, with the **Build DC01** button that Home shows until DC01 exists.)*
+
 **Issues found and resolutions**
 
 | # | Issue | Where | Resolution | Status |

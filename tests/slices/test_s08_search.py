@@ -147,7 +147,7 @@ P03_IT07 = {"all": 91, "racks": 1, "panels": 2, "positions": 8, "links": 8, "por
 
 def test_s08_qa01_search_field_page_and_access(loaded, viewer_client):
     nt01 = rack("DC01-P03-NT01")
-    for url in ("/", f"/racks/{nt01.pk}/", f"/panels/{panel('DC01-P03-NT01-FPP36').pk}/"):
+    for url in ("/racks/", f"/racks/{nt01.pk}/", f"/panels/{panel('DC01-P03-NT01-FPP36').pk}/"):
         page = get(viewer_client, url)
         assert any(f.get("action") == "/search/" for f in page.forms), url
         field = next(i for i in page.inputs if i.get("id") == "topbar-q")

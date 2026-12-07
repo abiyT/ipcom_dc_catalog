@@ -6,6 +6,7 @@ app_name = "catalog"
 
 urlpatterns = [
     path("sites/<str:code>/", views.site, name="site"),
+    path("sites/<str:code>/build/", views.site_build, name="site_build"),
     path("rooms/<int:pk>/", views.room, name="room"),
     path("racks/", views.racks, name="racks"),
     path("racks/<int:pk>/", views.rack, name="rack"),

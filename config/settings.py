@@ -79,6 +79,7 @@ MIDDLEWARE = [
     "apps.accounts.middleware.ViewerWriteGuardMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "apps.catalog.site_state.SiteNotBuiltMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 

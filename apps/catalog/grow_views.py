@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import datetime
 
-from django.conf import settings
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,10 +21,11 @@ from apps.accounts.decorators import admin_required
 from . import growth
 from .editing import link_or_404, link_url, reason_of
 from .models import Link, Panel, PanelTemplate, PositionRole, Rack, RackTemplate, Room, Site
+from .site_state import configured_site
 
 
 def _site() -> Site:
-    return get_object_or_404(Site, code=settings.CATALOG_SITE)
+    return configured_site()
 
 
 def _rooms(site: Site):

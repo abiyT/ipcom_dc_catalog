@@ -127,7 +127,7 @@ def test_s05_qa01_overview_navigation_and_access(loaded, viewer_client):
     html = get(viewer_client, "/sites/DC01/")
     assert " ".join(html.h1.split()) == "DC01 · Site overview"
     assert "4 pods · 2 telecom rooms · 46 racks" in html.text
-    for url in ("/", f"/racks/{rack('DC01-P03-NT01').pk}/", "/sites/DC01/"):
+    for url in ("/racks/", f"/racks/{rack('DC01-P03-NT01').pk}/", "/sites/DC01/"):
         nav = [a for a in get(viewer_client, url).anchors if "nav-link" in a["classes"]]
         assert [a["text"] for a in nav][:2] == ["Site", "Racks"], url
         assert nav[0]["attrs"]["href"] == "/sites/DC01/"

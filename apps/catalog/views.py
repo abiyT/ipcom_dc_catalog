@@ -14,6 +14,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -30,6 +31,7 @@ from .overview import ROLE_ORDER, link_groups, site_figures
 from .panel_view import panel_page
 from .phone import MEDIA_NAME, parse_position, rack_page
 from .search import LIMIT, MIN_LENGTH, TYPES, normalise, position_or_port_labels, resolve, search
+from .site_state import configured_site, not_built_page
 from .trace import NotFullLabel, TraceError, trace
 from .utilisation import LEVELS, floor_percent, report
 
@@ -383,7 +385,9 @@ def search_suggest(request):
 @never_cache
 @require_safe
 def site(request, code):
-    site = get_object_or_404(Site, code=code.upper())
+    code = code.upper()
+    site = configured_site() if code == settings.CATALOG_SITE else None
+    site = site or get_object_or_404(Site, code=code)
     figures, _ = site_figures(site)
     recent = Change.objects.select_related("user").order_by("-created_at", "-id")[:5]
     return render(
@@ -391,6 +395,44 @@ def site(request, code):
         "catalog/site.html",
         {"site": site, "figures": figures, "recent_changes": recent},
     )
+
+
+@never_cache
+@admin_required
+@require_http_methods(["POST"])
+def site_build(request, code):
+    """Build the configured site from the standard templates (S20), with a reason."""
+    code = code.upper()
+    if code != settings.CATALOG_SITE:
+        raise Http404("Only the configured site can be built here.")
+    reason = request.POST.get("reason", "").strip()
+    try:
+        counts = catalog_services.build_site(code, reason=reason, user=request.user)
+    except catalog_services.SiteExists:
+        messages.info(request, f"{code} already exists. Nothing was changed.")
+        return redirect("catalog:site", code=code)
+    except catalog_services.MissingChangeReason as error:
+        return not_built_page(request, status=400, reason=reason, error=str(error))
+    panels = counts["fiber_panels"] + counts["copper_panels"]
+    positions = counts["fiber_positions"] + counts["copper_positions"]
+    ports = counts["fiber_ports"] + counts["copper_ports"]
+    messages.info(
+        request,
+        format_html(
+            "Built {}: {} racks, {} panels ({} fiber, {} copper), {} positions, {} ports. "
+            'Next: import the link list on <a href="{}">Import</a>.',
+            code,
+            counts["racks"],
+            panels,
+            counts["fiber_panels"],
+            counts["copper_panels"],
+            f"{positions:,}",
+            f"{ports:,}",
+            reverse("imports:upload"),
+        ),
+        extra_tags="html",
+    )
+    return redirect("catalog:site", code=code)
 
 
 def _role_key(figures) -> int:
@@ -465,7 +507,7 @@ def _scope_id(request, name: str) -> int | None:
 
 def _utilisation_report(request):
     """The report for the scope and media filter in the query string (S09 A1)."""
-    site = get_object_or_404(Site, code=settings.CATALOG_SITE)
+    site = configured_site()
     room = rack = panel = None
     panel_id, rack_id, room_id = (_scope_id(request, n) for n in ("panel", "rack", "room"))
     if panel_id is not None:
@@ -779,7 +821,7 @@ def public_position(request, key, position):
 
 
 def _label_selection(request):
-    site = get_object_or_404(Site, code=settings.CATALOG_SITE)
+    site = configured_site()
     racks = labels_sheet.ordered_racks(site)
     rooms = labels_sheet.rooms_of(site)
     selection = labels_sheet.select(request.GET, site, racks, rooms)
@@ -831,7 +873,7 @@ def qr_labels_pdf(request):
 
 
 def _cable_selection(request):
-    site = get_object_or_404(Site, code=settings.CATALOG_SITE)
+    site = configured_site()
     racks = labels_sheet.ordered_racks(site)
     rooms = labels_sheet.rooms_of(site)
     return cable_labels.select(request.GET, site, racks, rooms), racks, rooms

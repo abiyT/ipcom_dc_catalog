@@ -171,7 +171,7 @@ def test_s04_qa01_racks_index(loaded, viewer_client, admin_client):
     assert html.text.index("DC01-P01") < html.text.index("DC01-P04") < html.text.index("DC01-TR01")
 
     for client in (viewer_client, admin_client):
-        home = Page(client.get("/").content.decode())
+        home = Page(client.get("/", follow=True).content.decode())
         assert any(a["href"] == "/racks/" and a["text"] == "Racks" for a in home.anchors)
 
     signed_out = Client().get("/racks/")

@@ -208,7 +208,7 @@ def test_s09_qa01_page_navigation_and_access(loaded, viewer_client):
     assert "DC01 / Utilisation" in html.text
     crumbs = [a for a in html.anchors if a["text"] == "DC01"]
     assert crumbs and crumbs[0]["attrs"]["href"] == "/sites/DC01/"
-    for url in ("/", "/sites/DC01/", f"/racks/{rack('DC01-P03-NT01').pk}/", URL):
+    for url in ("/racks/", "/sites/DC01/", f"/racks/{rack('DC01-P03-NT01').pk}/", URL):
         nav = [a for a in get(viewer_client, url).anchors if "nav-link" in a["classes"]]
         assert [a["text"] for a in nav][:3] == ["Site", "Racks", "Utilisation"], url
         assert nav[2]["attrs"]["href"] == URL

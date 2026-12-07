@@ -169,10 +169,10 @@ def test_s01_qa05_lockout_for_15_minutes_after_5_failures(viewer_user, monkeypat
 
 def test_s01_qa06_sign_out(viewer_client, viewer_user):
     assert viewer_client.get("/sign-out/").status_code == 405
-    assert viewer_client.get("/").status_code == 200
+    assert viewer_client.get("/racks/").status_code == 200
     response = viewer_client.post("/sign-out/")
     assert response.status_code == 302
-    assert viewer_client.get("/").status_code == 302
+    assert viewer_client.get("/racks/").status_code == 302
     assert events("sign_out", target=viewer_user) == 1
 
 
@@ -223,7 +223,7 @@ def test_s01_qa09_temporary_password_must_be_changed(make_user):
     user.refresh_from_db()
     assert user.must_change_password is False
     assert user.check_password("Brand-New-Pass-77")
-    assert client.get("/").status_code == 200
+    assert client.get("/racks/").status_code == 200
     assert events("password_changed", target=user) == 1
 
 
@@ -259,7 +259,7 @@ def test_s01_qa11_idle_timeout_30_minutes(settings, viewer_client):
     Session.objects.filter(session_key=key).update(
         expire_date=timezone.now() + timedelta(minutes=1)
     )
-    assert viewer_client.get("/").status_code == 200
+    assert viewer_client.get("/racks/").status_code == 200
     expiry = Session.objects.get(session_key=key).expire_date
     assert expiry > timezone.now() + timedelta(minutes=29)
 
@@ -352,7 +352,7 @@ def test_s01_qa16_reset_password(admin_client, viewer_user):
 
     viewer_user.refresh_from_db()
     assert viewer_user.must_change_password is True
-    assert tech.get("/").status_code == 302
+    assert tech.get("/racks/").status_code == 302
     assert not SignInThrottle.objects.filter(
         username="tech.viewer", locked_until__isnull=False
     ).exists()
@@ -366,7 +366,7 @@ def test_s01_qa17_disable_and_enable(admin_client, viewer_user):
     tech = Client()
     tech.force_login(viewer_user)
     assert admin_client.post(f"/users/{viewer_user.pk}/disable/").status_code == 302
-    assert tech.get("/").status_code == 302
+    assert tech.get("/racks/").status_code == 302
     response = sign_in(Client(), "tech.viewer", PASSWORD)
     assert response.status_code == 200
     assert "Wrong username or password." in error_html(response)
@@ -507,14 +507,14 @@ def test_s01_qa22_first_administrator_from_command_line():
 
 
 def test_s01_qa23_top_bar_shows_role_and_admin_link(admin_client, viewer_client):
-    html = admin_client.get("/").content.decode()
+    html = admin_client.get("/racks/").content.decode()
     topbar = html.split('<header class="topbar"', 1)[1].split("</header>", 1)[0]
     assert "ADMIN" in topbar
     assert ">AA<" in topbar
     assert 'action="/sign-out/"' in topbar
     assert re.search(r'<a [^>]*href="/users/"[^>]*>\s*Admin\s*</a>', topbar)
 
-    html = viewer_client.get("/").content.decode()
+    html = viewer_client.get("/racks/").content.decode()
     topbar = html.split('<header class="topbar"', 1)[1].split("</header>", 1)[0]
     assert "VIEWER" in topbar
     assert 'href="/users/"' not in topbar

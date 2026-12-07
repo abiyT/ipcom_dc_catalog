@@ -75,7 +75,7 @@ Rules:
 | S17 | Read-only API *(Should)* | FR-15 | S03 | shipped |
 | S18 | Public QR view *(change request 2026-12-04)* | FR-10, FR-11 (WF-16, WF-17) | S10, S11 | shipped |
 | S19 | Default account *(change request 2026-12-04)* | Users and roles | S01, S15 | shipped |
-| S20 | Empty installation *(change request 2026-12-07)* | Data migration, Maintainability | S05, S09, S10, S13, S16, S17, S19 | locked |
+| S20 | Empty installation *(change request 2026-12-07)* | Data migration, Maintainability | S05, S09, S10, S13, S16, S17, S19 | shipped |
 
 ## Work order
 

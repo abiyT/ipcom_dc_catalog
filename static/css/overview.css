@@ -261,3 +261,13 @@
   border-top: 1px solid var(--rule);
   font-weight: 600;
 }
+
+/* S20: the "not built yet" page on an empty installation. */
+.site-empty {
+  max-width: 720px;
+}
+
+.site-empty-heading {
+  margin: 0;
+  font-size: 16px;
+}

@@ -1,10 +1,10 @@
 # S20 · Empty installation
 
-Status: locked
+Status: shipped
 Plan version: 1
 Depends on: S05, S09, S10, S13, S16, S17, S19
 Locked: 2026-12-07 by Abiy
-Shipped: —
+Shipped: 2026-12-07 · tag slice/S20
 
 ## Goal
 
@@ -63,12 +63,12 @@ None. No model or field changes. The build uses the existing `build_site`, so an
 
 ## Steps
 
-- [ ] **1. "Not built yet" page.** A way for the listed views to get the configured site or answer the friendly page (404) when it is missing; the template (admin form, viewer text) in the Night theme; applied to the site overview (configured code only), Utilisation, Exports, QR and cable labels and Grow. Files: `apps/catalog/views.py`, `apps/catalog/export_views.py`, `apps/catalog/grow_views.py`, a new `templates/catalog/site_not_built.html` (and CSS if needed), `tests/slices/test_s20_empty_installation.py`. Done when: QA-01 passes. QA: S20-QA-01
-- [ ] **2. Build DC01.** The `site_build` view and URL, the form on the page, the messages. Files: `apps/catalog/views.py`, `apps/catalog/urls.py`, the template, tests. Done when: QA-03 passes. QA: S20-QA-03
-- [ ] **3. Home.** `/` redirects to the overview or shows the page; remove the placeholder; switch the S01 and S04 tests that used Home to `/racks/` or `follow=True`. Files: `apps/core/views.py`, `templates/core/home.html`, `tests/slices/test_s01_accounts.py`, `tests/slices/test_s04_elevation.py`, tests. Done when: QA-02 and QA-05 pass. QA: S20-QA-02, S20-QA-05
-- [ ] **4. API.** The JSON 404 for the site endpoints. Files: `apps/api/views.py`, tests. Done when: QA-04 passes and the S17 tests pass. QA: S20-QA-04
-- [ ] **5. Docs.** Runbook, admin guide, PRD note. Files: `docs/runbook.md`, `docs/admin-guide.md`, `docs/DC01 Port Mapping Catalog — Product Requirements Document.md`, tests. Done when: QA-06 passes and S15-QA-11 still passes. QA: S20-QA-06
-- [ ] **6. Hands-on fresh install.** On an empty stack: sign in, see the page, build, import, Home. Done when: QA-07 passes when tried locally. QA: S20-QA-07
+- [x] **1. "Not built yet" page.** A way for the listed views to get the configured site or answer the friendly page (404) when it is missing; the template (admin form, viewer text) in the Night theme; applied to the site overview (configured code only), Utilisation, Exports, QR and cable labels and Grow. Files: `apps/catalog/views.py`, `apps/catalog/export_views.py`, `apps/catalog/grow_views.py`, a new `templates/catalog/site_not_built.html` (and CSS if needed), `tests/slices/test_s20_empty_installation.py`. Done when: QA-01 passes. QA: S20-QA-01
+- [x] **2. Build DC01.** The `site_build` view and URL, the form on the page, the messages. Files: `apps/catalog/views.py`, `apps/catalog/urls.py`, the template, tests. Done when: QA-03 passes. QA: S20-QA-03
+- [x] **3. Home.** `/` redirects to the overview or shows the page; remove the placeholder; switch the S01 and S04 tests that used Home to `/racks/` or `follow=True`. Files: `apps/core/views.py`, `templates/core/home.html`, `tests/slices/test_s01_accounts.py`, `tests/slices/test_s04_elevation.py`, tests. Done when: QA-02 and QA-05 pass. QA: S20-QA-02, S20-QA-05
+- [x] **4. API.** The JSON 404 for the site endpoints. Files: `apps/api/views.py`, tests. Done when: QA-04 passes and the S17 tests pass. QA: S20-QA-04
+- [x] **5. Docs.** Runbook, admin guide, PRD note. Files: `docs/runbook.md`, `docs/admin-guide.md`, `docs/DC01 Port Mapping Catalog — Product Requirements Document.md`, tests. Done when: QA-06 passes and S15-QA-11 still passes. QA: S20-QA-06
+- [x] **6. Hands-on fresh install.** On an empty stack: sign in, see the page, build, import, Home. Done when: QA-07 passes when tried locally. QA: S20-QA-07
 
 ## QA points
 
@@ -117,4 +117,35 @@ None yet.
 
 ## Work log
 
+- 2026-12-07 · started
+- 2026-12-07 · step 1 · `apps/catalog/site_state.py`: `configured_site()` (raises `SiteNotBuilt`, an `Http404`, while `CATALOG_SITE` is missing), `not_built_page()` and `SiteNotBuiltMiddleware`, which answers any view that raises `SiteNotBuilt` with the page (404); the site overview (configured code only), Utilisation and its files, QR and cable labels, Exports and Grow now look the site up through `configured_site()` (their `get_object_or_404(Site, …)` replaced); new template `catalog/site_not_built.html` (admin form with `_reason_field`, viewer text) and two rules in `overview.css` · `apps/catalog/site_state.py`, `config/settings.py`, `apps/catalog/views.py`, `apps/catalog/export_views.py`, `apps/catalog/grow_views.py`, `templates/catalog/site_not_built.html`, `static/css/overview.css`, `tests/slices/test_s20_empty_installation.py`
+- 2026-12-07 · step 2 · `views.site_build` (`POST /sites/<code>/build/`, administrators only, configured code only) calls `services.build_site` with the reason; `MissingChangeReason` re-shows the page (400) with "Every catalog change needs a reason."; `SiteExists` redirects with "DC01 already exists. Nothing was changed."; the "Built …" message carries a link to Import, so `includes/messages.html` now renders a message marked `html` (built with `format_html`) as HTML · `apps/catalog/views.py`, `apps/catalog/urls.py`, `templates/includes/messages.html`
+- 2026-12-07 · step 3 · Home redirects to the overview or shows the page (200); `templates/core/home.html` removed; tests that used Home as a signed-in page now use `/racks/` or follow the redirect: S01-QA-06, -09, -11, -16, -17, -23 and S04-QA-01 as planned, and also S05-QA-01, S09-QA-01 (`/` in their navigation loops) and S19-QA-03 (the page after the new password), which the plan's list missed; same checks, no behaviour change · `apps/core/views.py`, `tests/slices/test_s01_accounts.py`, `test_s04_elevation.py`, `test_s05_overview.py`, `test_s09_utilisation.py`, `test_s19_default_account.py`
+- 2026-12-07 · step 4 · the API's `_site()` raises `ApiError(404, "Site DC01 is not built yet.")` · `apps/api/views.py`
+- 2026-12-07 · step 5 · runbook "Production build and import" step 2 (button or command); admin guide "### Empty installation" under "Grow the site"; PRD Data migration note (S20, 2026-12-07) · `docs/runbook.md`, `docs/admin-guide.md`, `docs/DC01 Port Mapping Catalog — Product Requirements Document.md`
+
+- 2026-12-07 · dry run (`.git/s20-run1.log`): ruff check and format clean (154 files); `check` no issues; no migration changes; S20 points 7 passed; full suite 317 passed, 1 failed: S08-QA-01 also used Home (`/`) in its loop of pages that show the search field, like the tests switched in step 3; switched to `/racks/` (same checks), passes. The empty development stack `dccatalog-fresh` logged "Created the default administrator admin …"
+- 2026-12-07 · step 6 · tried on the empty stack (port 38080), by Claude: `admin` / `admin` → new password → Home showed "DC01 isn't built yet" with the Build DC01 form (reason "Initial DC01 build"); Site (`/sites/DC01/`) and Utilisation answered 404 with the same page, no Django error page; **Build DC01** opened the overview "4 pods · 2 telecom rooms · 46 racks" with "Built DC01: 46 racks, 192 panels (98 fiber, 94 copper), 768 positions, 6,960 ports. Next: import the link list on Import."; Import of `data/corrected_links.csv` (55,982 bytes, same SHA-256 as the repository file): dry run 377 rows, 377 valid, 0 errors; commit "377 created · 0 unchanged"; Home then opened the DC01 overview with 377 active links; a second build showed "DC01 already exists. Nothing was changed." Fixed on the way: the message box lays out its parts side by side, so the link in the "Built …" message left a gap before the full stop ("Import ."); the message text is now one `<span>` (`templates/includes/messages.html`), as the S19 warning
+- 2026-12-07 · after the dry run, checked locally: S20 points, S08, S11 and S13 tests pass with the two fixes; ruff clean
+- 2026-12-07 · ready
+
 ## QA record
+
+### QA run 2026-12-07 (plan v1) · PASSED
+
+Log `.git/s20-ship.log` (full run, 16:04–16:33).
+
+| ID | Type | Result | Note |
+| --- | --- | --- | --- |
+| G0 | gate | pass | origin/main has no new commits (S19 and the S20 lock already pushed) |
+| G1 | gate | pass | only S20 files changed (plus the older tests the work log names); secrets check empty; nothing unpushed |
+| G2 | gate | pass | ruff check: all checks passed; ruff format: 154 files already formatted |
+| G3 | gate | pass | `check` and `check --deploy` with production settings: no issues (0 silenced) |
+| G4 | gate | pass | no changes detected |
+| G5 | gate | pass | 318 passed (26 min 21 s) |
+| G6 | gate | pass | dev and prod images built |
+| Smoke | gate | pass | "Smoke check passed." |
+| HTTPS | gate | pass | "HTTPS check passed." on the server stack; stack removed |
+| Backup, restore | gate | pass | "Backup check passed.", "Restore check passed." |
+| S20-QA-01 to S20-QA-06 | auto | pass | 7 passed |
+| S20-QA-07 | manual | pass | checked by Claude (Abiy asked Claude to check manual points) on a new empty development stack (port 38080), which logged "Created the default administrator admin …": `admin` / `admin` → new password → Home showed "DC01 isn't built yet" with the Build DC01 form (reason "Initial DC01 build") in the Night theme; `/sites/DC01/` and `/utilisation/` answered 404 with the same page, no Django error page; **Build DC01** opened the overview "4 pods · 2 telecom rooms · 46 racks" with "Built DC01: 46 racks, 192 panels (98 fiber, 94 copper), 768 positions, 6,960 ports. Next: import the link list on Import." (one sentence, Import links to `/import/`); Import of `data/corrected_links.csv` (55,982 bytes, same SHA-256 as the repository file): dry run 377 rows, 377 valid, 0 errors; commit "377 created · 0 unchanged"; Home then opened the DC01 overview with 377 active links. Stack to be removed with `down -v` |

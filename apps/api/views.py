@@ -11,7 +11,6 @@ import re
 from django.conf import settings
 from django.db.models import Case, IntegerField, Value, When
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
 
 from apps.catalog.models import Link, Panel, Port, Rack, Site, TrunkPosition
 
@@ -24,7 +23,10 @@ ENDPOINTS = ("racks", "panels", "positions", "ports", "links")
 
 
 def _site() -> Site:
-    return get_object_or_404(Site, code=settings.CATALOG_SITE)
+    site = Site.objects.filter(code=settings.CATALOG_SITE).first()
+    if site is None:
+        raise ApiError(404, f"Site {settings.CATALOG_SITE} is not built yet.")
+    return site
 
 
 def _role_order(prefix: str = ""):

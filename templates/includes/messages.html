@@ -1,5 +1,5 @@
 {% if messages %}
 <div class="messages" role="status">
-  {% for message in messages %}<p class="message"><span class="message-mark" aria-hidden="true">i</span>{{ message }}</p>{% endfor %}
+  {% for message in messages %}<p class="message"><span class="message-mark" aria-hidden="true">i</span><span>{% if "html" in message.extra_tags %}{{ message|safe }}{% else %}{{ message }}{% endif %}</span></p>{% endfor %}
 </div>
 {% endif %}

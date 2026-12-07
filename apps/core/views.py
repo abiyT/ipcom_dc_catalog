@@ -2,9 +2,11 @@ import logging
 
 from django.contrib.auth.decorators import login_not_required
 from django.db import DatabaseError, connection
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
+
+from apps.catalog.site_state import SiteNotBuilt, configured_site, not_built_page
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +37,12 @@ def health(request):
     )
 
 
+@never_cache
 @require_safe
 def home(request):
-    """Landing page after sign-in, until the site overview arrives (S05)."""
-    return render(request, "core/home.html")
+    """Landing page after sign-in: the site overview, or the "not built yet" page (S20)."""
+    try:
+        site = configured_site()
+    except SiteNotBuilt:
+        return not_built_page(request, status=200)
+    return redirect("catalog:site", code=site.code)

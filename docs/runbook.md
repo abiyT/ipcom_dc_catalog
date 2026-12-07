@@ -89,8 +89,9 @@ The PRD asks for at least 2 administrators, so one can unlock or reset the other
 Data migration steps 3–5 of the PRD.
 
 1. Confirm with the client that TR02 is identical to TR01 (S03 assumption). If not, correct the link list or the TR02 build first.
-2. Build DC01 from the standard templates:
+2. Build DC01 from the standard templates. Either sign in as an administrator: until DC01 exists, Home shows "DC01 isn't built yet" with a **Build DC01** button (keep or change the reason, then click it). Or from the server:
    `docker compose -f compose.yaml run --rm app python manage.py build_site DC01 --user first.admin`
+   Both build the same 46 racks and record the build in the change log.
 3. Dry-run the corrected link list, then commit it (all rows or none):
    `docker compose -f compose.yaml run --rm app python manage.py import_links data/corrected_links.csv`
    `docker compose -f compose.yaml run --rm app python manage.py import_links data/corrected_links.csv --commit --reason "Go-live import" --user first.admin`

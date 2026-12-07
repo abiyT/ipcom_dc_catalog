@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ code }} isn't built yet{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/overview.css' %}">{% endblock %}
+
+{% block content %}
+<p class="crumbs mono"><b>{{ code }}</b></p>
+<div class="page-title">
+  <h1>{{ code }} isn't built yet</h1>
+  <p class="sub">The catalog has no racks yet. Build {{ code }} from the standard templates, then import the link list.</p>
+</div>
+
+<section class="panel stack site-empty" aria-labelledby="build-heading" data-site-not-built="{{ code }}">
+{% if user.is_administrator %}
+  <form class="stack" method="post" action="{% url 'catalog:site_build' code %}">
+    {% csrf_token %}
+    <h2 id="build-heading" class="site-empty-heading">Build {{ code }}</h2>
+    <p>Builds 4 pods and 2 telecom rooms: 46 racks from the standard templates on <a href="{% url 'catalog:admin_templates' %}">Admin → Templates</a>, with their panels, positions and ports. Nothing is linked yet: afterwards, import the link list on <a href="{% url 'imports:upload' %}">Import</a>.</p>
+    {% if error %}<div class="form-error" role="alert"><span class="form-error-mark" aria-hidden="true">!</span><p>{{ error }}</p></div>{% endif %}
+    {% include "catalog/_reason_field.html" %}
+    <div><button type="submit" class="btn btn-primary">Build {{ code }}</button></div>
+  </form>
+{% else %}
+  <h2 id="build-heading" class="site-empty-heading">Waiting for an administrator</h2>
+  <p>An administrator builds it. Ask a DC Catalog administrator.</p>
+{% endif %}
+</section>
+{% endblock %}
