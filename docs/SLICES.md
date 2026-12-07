@@ -75,12 +75,13 @@ Rules:
 | S17 | Read-only API *(Should)* | FR-15 | S03 | shipped |
 | S18 | Public QR view *(change request 2026-12-04)* | FR-10, FR-11 (WF-16, WF-17) | S10, S11 | shipped |
 | S19 | Default account *(change request 2026-12-04)* | Users and roles | S01, S15 | shipped |
+| S20 | Empty installation *(change request 2026-12-07)* | Data migration, Maintainability | S05, S09, S10, S13, S16, S17, S19 | locked |
 
 ## Work order
 
 Single developer, one slice at a time:
 
-**S00 → S01 → S02 → S03** → **S04 → S06 → S07 → S08 → S05 → S09 → S10** → **S11 → S12 → S13 → S14** → **S15** → S16 → S17 → S18 → S19
+**S00 → S01 → S02 → S03** → **S04 → S06 → S07 → S08 → S05 → S09 → S10** → **S11 → S12 → S13 → S14** → **S15** → S16 → S17 → S18 → S19 → S20
 
 - S01 and S02 only depend on S00, so they can swap places.
 - Once S04 ships, S05, S06, S08 and S13 are all unblocked. The order above puts the screens a technician uses most first.
@@ -230,6 +231,10 @@ Each entry is the starting point for `plan-slice`, which turns it into a locked 
 ### S19 · Default account *(change request 2026-12-04)*
 - A fresh installation (no users yet) gets administrator `admin` with password `admin`, created at start-up; it must set a new password at first sign-in, and the sign-in page warns until it does.
 - Done when: a fresh stack lets `admin` / `admin` sign in, forces a new password, and creates nothing on an installation that already has users.
+
+### S20 · Empty installation *(change request 2026-12-07)*
+- Until DC01 is built, Home and the pages that need the site show "DC01 isn't built yet" instead of a 404 error page; administrators get a **Build DC01** button (with a reason), then import the link list on Import. Once DC01 exists, Home opens the site overview.
+- Done when: a fresh stack shows the page on Home, Site and Utilisation, builds DC01 from the button, imports the 377 links, and Home then opens the overview.
 
 ---
 
